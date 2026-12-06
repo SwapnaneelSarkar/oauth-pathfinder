@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/*
+  Palette: road signage. Route green = your own work and "go", sign yellow = waiting,
+  stop red = blockers. Concrete-grey ground, blue-black ink. Text colours meet WCAG AA on paper.
+*/
+@theme {
+  --color-ground: #f4f5f2;
+  --color-paper: #ffffff;
+  --color-ink: #0f1b24;
+  --color-slate: #525d67;
+  --color-rule: #dde1db;
+  --color-go: #0a6b4f;
+  --color-go-dark: #07553f;
+  --color-go-soft: #e4f2eb;
+  --color-sign: #f2b705;
+  --color-wait: #855700;
+  --color-wait-soft: #fff4d2;
+  --color-stop: #b42318;
+  --color-stop-soft: #fdecea;
+  --font-sans: "Overpass", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Overpass Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html { background: var(--color-ground); color: var(--color-ink); scroll-padding-top: 7.5rem; }
+  body { font-family: var(--font-sans); font-size: 16.5px; line-height: 1.6; -webkit-font-smoothing: antialiased; font-feature-settings: "tnum"; }
+  h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-wait-soft); }
+  :focus-visible { outline: 3px solid var(--color-go); outline-offset: 2px; border-radius: 4px; }
+  a { text-underline-offset: 3px; }
+}
+
+/* A road-sign plate: solid face, thin inner border, heavy caps. */
+.plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.32em 0.7em 0.2em;
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1.5px var(--plate-ring);
+  outline: 1px solid var(--plate-edge);
+}
+.plate-go { background: var(--color-go); color: #fff; --plate-ring: rgba(255,255,255,.85); --plate-edge: var(--color-go); }
+.plate-sign { background: var(--color-sign); color: var(--color-ink); --plate-ring: rgba(15,27,36,.75); --plate-edge: var(--color-sign); }
+.plate-stop { background: var(--color-stop); color: #fff; --plate-ring: rgba(255,255,255,.85); --plate-edge: var(--color-stop); }
+.plate-white { background: #fff; color: var(--color-stop); --plate-ring: var(--color-stop); --plate-edge: #fff; }
+
+/* Route strip: solid track = your time, dashed = waiting, hatched = no route. */
+.track-effort { height: 8px; background: var(--color-go); border-radius: 4px; }
+.track-wait { height: 8px; border-radius: 4px; background: repeating-linear-gradient(90deg, var(--color-sign) 0 12px, transparent 12px 18px); box-shadow: inset 0 0 0 1px rgba(133,87,0,.25); }
+.track-blocked { height: 8px; border-radius: 4px; background: repeating-linear-gradient(135deg, var(--color-stop) 0 5px, var(--color-stop-soft) 5px 10px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .draw { animation: draw 800ms cubic-bezier(.2,.7,.2,1) both; transform-origin: left; }
+  .rise { animation: rise 280ms ease-out both; }
+}
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

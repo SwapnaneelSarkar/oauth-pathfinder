@@ -1,0 +1,2108 @@
+{
+  "slug": "hubspot",
+  "name": "HubSpot",
+  "domain": "hubspot.com",
+  "category": "CRM",
+  "summary": "HubSpot apps use the OAuth authorization code flow and are now built as CLI projects on the developer platform; you can connect your own account the same day. An app with marketplace distribution works in up to 25 customer accounts before listing, and lifting that cap needs a Marketplace listing, which in turn needs 3 active installs in unaffiliated customer accounts and a manual review (first response within 10 business days, feedback rounds up to 60 days). AI agents that decide which CRM actions to take must enforce user-level permissions to be listed.",
+  "oauth": {
+    "supported": true,
+    "flows": [
+      "authorization_code",
+      "authorization_code + PKCE (required for the HubSpot MCP server)",
+      "client_credentials (webhooks journal API only)"
+    ],
+    "alternatives": [
+      "Service keys (single account, REST API only)",
+      "Static auth token apps (single account)",
+      "Developer API key (developer-level features such as custom channels)",
+      "Personal access key (HubSpot CLI only)"
+    ],
+    "docsUrl": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/overview",
+    "consoleUrl": "https://app.hubspot.com",
+    "claimIds": [
+      "c20",
+      "c21",
+      "c62",
+      "c63",
+      "c64"
+    ]
+  },
+  "paths": [
+    {
+      "id": "own-account",
+      "label": "Your own account",
+      "useCase": "An agent reads and updates CRM records in the one HubSpot account your team owns (internal tool, ops agent).",
+      "scopes": [
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.companies.read",
+        "crm.objects.deals.read"
+      ],
+      "gate": "self_serve",
+      "verdict": "Same day: create a service key or static-token app in your own account; no HubSpot review is involved.",
+      "firstConnection": {
+        "effortHours": {
+          "min": 0.5,
+          "max": 2
+        },
+        "waitDays": {
+          "min": 0,
+          "max": 0
+        },
+        "summary": "A Super Admin (or a user with the Developer tools access permission) creates a service key with the scopes the agent needs. The key works immediately as a Bearer token for REST calls.",
+        "claimIds": [
+          "c70",
+          "c71",
+          "c72"
+        ]
+      },
+      "production": {
+        "effortHours": {
+          "min": 1,
+          "max": 4
+        },
+        "waitDays": {
+          "min": 0,
+          "max": 0
+        },
+        "summary": "No review step. Turn on key rotation, stay under the private-app rate limits for your subscription tier, and switch to a static-token or private OAuth app only if you need webhooks or UI extensions, which service keys can't do.",
+        "claimIds": [
+          "c71",
+          "c73",
+          "c26",
+          "c27"
+        ]
+      },
+      "costUsd": null,
+      "costNote": "No HubSpot fee to build or connect. Rate limits depend on the account's subscription; extra capacity is a purchased API limit increase add-on.",
+      "prerequisites": [
+        "A standard HubSpot account (free or paid)",
+        "Super Admin, or a user with the Developer tools access permission"
+      ],
+      "startFirst": null,
+      "claimIds": [
+        "c20",
+        "c53",
+        "c70",
+        "c71",
+        "c72"
+      ]
+    },
+    {
+      "id": "customer-accounts",
+      "label": "Customers' accounts",
+      "useCase": "Customers connect your agent product to their own HubSpot accounts; the agent does fixed, predefined reads and writes (for example, logging call summaries to contacts).",
+      "scopes": [
+        "oauth",
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.companies.read"
+      ],
+      "gate": "limited_until_review",
+      "verdict": "First customer installs in 1–3 days; past 25 accounts you need a Marketplace listing, which needs three active customer installs plus a 2–11 week review.",
+      "firstConnection": {
+        "effortHours": {
+          "min": 8,
+          "max": 24
+        },
+        "waitDays": {
+          "min": 0,
+          "max": 2
+        },
+        "summary": "Create the app with the HubSpot CLI (distribution: marketplace, auth: oauth), host an OAuth backend, sign the Acceptable Use Policy, and send the install URL. Customers see an unverified-app warning and must type 'I accept the risk'. Domain verification (optional before listing) can take up to 48 hours of DNS propagation.",
+        "claimIds": [
+          "c1",
+          "c5",
+          "c7",
+          "c8",
+          "c10",
+          "c22",
+          "c74"
+        ]
+      },
+      "production": {
+        "effortHours": {
+          "min": 16,
+          "max": 40
+        },
+        "waitDays": {
+          "min": 14,
+          "max": 75
+        },
+        "summary": "Unlimited installs only after the listing is approved. You can't submit until 3 unaffiliated production accounts show successful app activity in the last 30 days. HubSpot's first review response comes within 10 business days and feedback rounds can run up to 60 days. Time to recruit the 3 pilot customers is on you and is not counted here.",
+        "claimIds": [
+          "c1",
+          "c11",
+          "c14",
+          "c31",
+          "c32",
+          "c75"
+        ]
+      },
+      "costUsd": null,
+      "costNote": "HubSpot charges no fee to list or certify an app, no fee for Marketplace installs, and takes no revenue share.",
+      "prerequisites": [
+        "HubSpot account with developer platform access; a Super Admin must submit the listing",
+        "Hosted OAuth backend with an HTTPS redirect URL",
+        "Verified domain (DNS TXT record) to soften the install warning; required for certification",
+        "Public setup guide, privacy policy and terms of service URLs",
+        "3 active installs in unaffiliated production HubSpot accounts before you submit"
+      ],
+      "startFirst": "Recruit 3 or more pilot customers who use HubSpot and are unaffiliated with your company, and get them installed and making successful API calls on the unlisted app. The listing can't be submitted without them.",
+      "claimIds": [
+        "c1",
+        "c2",
+        "c11",
+        "c14",
+        "c34",
+        "c35"
+      ]
+    },
+    {
+      "id": "ai-agent-user-level",
+      "label": "AI agent in customers' accounts",
+      "useCase": "An LLM agent interprets natural-language requests and decides which HubSpot records to read or change, acting for each customer user (chat assistant, MCP client, autonomous sales agent).",
+      "scopes": [
+        "oauth",
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.deals.read",
+        "crm.objects.deals.write"
+      ],
+      "gate": "limited_until_review",
+      "verdict": "Same 25-install cap and 2–11 week listing review, but listing requires user-level permissions, so build an isUserLevel or MCP auth app from day one.",
+      "firstConnection": {
+        "effortHours": {
+          "min": 8,
+          "max": 24
+        },
+        "waitDays": {
+          "min": 0,
+          "max": 2
+        },
+        "summary": "Create a project app with isUserLevel: true on platform version 2026.09 (CLI 8.15.0+), or create an MCP connector (MCP auth app) and connect an MCP client with PKCE to mcp.hubspot.com. Each user installs with their own HubSpot permissions. Pilot installs follow the same 25-account cap and unverified warning as other marketplace apps.",
+        "claimIds": [
+          "c1",
+          "c40",
+          "c41",
+          "c44",
+          "c62",
+          "c63"
+        ]
+      },
+      "production": {
+        "effortHours": {
+          "min": 24,
+          "max": 60
+        },
+        "waitDays": {
+          "min": 14,
+          "max": 75
+        },
+        "summary": "Same listing gates and review times as other marketplace apps, plus the AI connector rule: listing is only possible with user-level permissions. User-level apps cover fewer platform features (no webhooks, app cards, serverless functions or workflow actions), so check coverage before you design around them.",
+        "claimIds": [
+          "c13",
+          "c36",
+          "c37",
+          "c39",
+          "c42",
+          "c31"
+        ]
+      },
+      "costUsd": null,
+      "costNote": "No HubSpot fee to list or certify.",
+      "prerequisites": [
+        "Everything in the marketplace path",
+        "App created with isUserLevel: true (HubSpot CLI 8.15.0+, platformVersion 2026.09), or an MCP auth app",
+        "OAuth client that implements PKCE (S256) if you use the HubSpot MCP server"
+      ],
+      "startFirst": "Create the app as user-level (or as an MCP auth app) before any customer installs. Existing account-level apps can't be converted, so a later switch means a new app and every pilot reinstalling. Start recruiting 3 unaffiliated pilot customers in parallel.",
+      "claimIds": [
+        "c36",
+        "c37",
+        "c40",
+        "c42",
+        "c45",
+        "c46"
+      ]
+    }
+  ],
+  "defaultPathId": "ai-agent-user-level",
+  "steps": [
+    {
+      "id": "st1",
+      "phase": "prepare",
+      "title": "Pick the distribution and auth model",
+      "detail": "Decide where the agent will run. One account you own: service key or static-token app. Up to 10 accounts you can access: private distribution with OAuth. Many customers: marketplace distribution with OAuth (25 installs until listed). If an LLM decides which CRM actions to take and you want a listing, it must be user-level (isUserLevel: true) or an MCP auth app. Credential-brokering and white-label integration products can't be listed at all.",
+      "owner": "agent",
+      "ownerNote": "The agent can make this call from public docs once you describe the product. No login needed.",
+      "effortHours": {
+        "min": 0.5,
+        "max": 1
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Authentication overview",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/overview"
+        },
+        {
+          "label": "Marketplace restrictions",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/marketplace-restrictions"
+        }
+      ],
+      "claimIds": [
+        "c20",
+        "c5",
+        "c36",
+        "c37",
+        "c38",
+        "c53"
+      ],
+      "paths": []
+    },
+    {
+      "id": "st2",
+      "phase": "register",
+      "title": "Get developer platform access in a HubSpot account",
+      "detail": "There is no separate developer account any more: a standard HubSpot account (free or paid) has a Development section. Super Admins have access by default; other users need a Developer seat or the Developer tools access permission. Create developer test accounts (up to 10) for testing; they expire after 90 days without API calls.",
+      "owner": "you",
+      "ownerNote": "You sign up or log in and grant permissions; an agent can't create or log in to the HubSpot account. The agent can list which permissions to assign.",
+      "effortHours": {
+        "min": 0.25,
+        "max": 1
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "HubSpot account types",
+          "url": "https://developers.hubspot.com/docs/getting-started/account-types"
+        },
+        {
+          "label": "Developer seats",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/developer-seats"
+        }
+      ],
+      "claimIds": [
+        "c47",
+        "c48",
+        "c49",
+        "c69"
+      ],
+      "paths": []
+    },
+    {
+      "id": "st3",
+      "phase": "configure",
+      "title": "Create a service key for your own account",
+      "detail": "Development > Keys > Service keys > Create service key, add only the scopes the agent needs, then copy the key. It works immediately as a Bearer token for REST calls but not for webhooks or UI extensions. Turn on automatic rotation (3, 6 or 12 months). If your agent is an MCP client, you can instead create an MCP connector (Development > MCP Connectors) and connect it to https://mcp.hubspot.com with OAuth + PKCE.",
+      "owner": "you",
+      "ownerNote": "You click through the HubSpot UI and paste the key into your secret store. The agent picks the minimal scope list and wires the key into its HTTP client.",
+      "effortHours": {
+        "min": 0.25,
+        "max": 0.5
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Service keys",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/account-service-keys"
+        },
+        {
+          "label": "Create a custom MCP connector",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-a-custom-mcp-connector"
+        }
+      ],
+      "claimIds": [
+        "c70",
+        "c71",
+        "c72",
+        "c63"
+      ],
+      "paths": [
+        "own-account"
+      ]
+    },
+    {
+      "id": "st4",
+      "phase": "register",
+      "title": "Scaffold the app project with the HubSpot CLI",
+      "detail": "New apps can't be created in the old app UI; they are CLI projects. Run hs project create, choose App, distribution (marketplace or private) and auth (oauth). In app-hsmeta.json set redirectUrls, requiredScopes, optionalScopes and conditionallyRequiredScopes, then hs project upload. Request only scopes you use; put tier-dependent scopes in optional scopes.",
+      "owner": "assist",
+      "ownerNote": "The agent writes app-hsmeta.json and runs the CLI commands. You run hs account auth (browser login that creates a personal access key) once.",
+      "effortHours": {
+        "min": 1,
+        "max": 3
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Create an app with the CLI",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-an-app"
+        },
+        {
+          "label": "Scopes",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/scopes"
+        }
+      ],
+      "claimIds": [
+        "c50",
+        "c51",
+        "c52",
+        "c66"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "id": "st5",
+      "phase": "configure",
+      "title": "Build and host the OAuth backend",
+      "detail": "Send users to https://app.hubspot.com/oauth/authorize with client_id, scope, redirect_uri and a state value. Exchange the code quickly at the date-based token endpoint (e.g. /oauth/2026-03/token); new listings must use these OAuth v3 endpoints, not v1. Access tokens last 30 minutes: refresh before expiry, never ask users to paste codes or tokens, use HTTPS redirect URLs in production, and store tokens in a column without a length limit.",
+      "owner": "agent",
+      "ownerNote": "The agent writes and deploys the callback, token storage and refresh logic. You provide hosting credentials and put the client secret in your secret store.",
+      "effortHours": {
+        "min": 4,
+        "max": 16
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Manage OAuth tokens",
+          "url": "https://developers.hubspot.com/docs/api-reference/latest/authentication/manage-oauth-tokens"
+        },
+        {
+          "label": "OAuth quickstart",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/oauth/oauth-quickstart-guide"
+        }
+      ],
+      "claimIds": [
+        "c21",
+        "c22",
+        "c23",
+        "c24",
+        "c25",
+        "c54",
+        "c58"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "id": "st6",
+      "phase": "configure",
+      "title": "Turn on user-level access (or use an MCP auth app)",
+      "detail": "Set isUserLevel: true in app-hsmeta.json with platformVersion 2026.09 and CLI 8.15.0+. Check the feature table: user-level apps support MCP and most CRM object APIs but not webhooks, app cards, serverless functions, custom workflow actions or agent tools. Alternative: Development > MCP Connectors > Create MCP connector, then connect your MCP client to https://mcp.hubspot.com with PKCE (S256). Connector scopes are set by the MCP server's tools and what each user grants, and users must reinstall when those scopes change.",
+      "owner": "agent",
+      "ownerNote": "The agent changes the config and implements PKCE. You click Create MCP connector in the HubSpot UI if you take the connector route.",
+      "effortHours": {
+        "min": 2,
+        "max": 8
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "User-level apps",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/user-level-apps"
+        },
+        {
+          "label": "Create a custom MCP connector",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-a-custom-mcp-connector"
+        }
+      ],
+      "claimIds": [
+        "c39",
+        "c40",
+        "c41",
+        "c42",
+        "c44",
+        "c45",
+        "c46",
+        "c63"
+      ],
+      "paths": [
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "id": "st7",
+      "phase": "configure",
+      "title": "Verify your domain",
+      "detail": "Development > Domain > Verify a domain, then add the TXT record HubSpot gives you. Usually done within an hour; DNS can take up to 48 hours. Without it the install page says the app isn't verified; with it but no listing, the page shows your domain plus a 'not reviewed by HubSpot' banner. Certification requires a verified domain. One verified domain per developer account.",
+      "owner": "assist",
+      "ownerNote": "The agent prepares the exact TXT host and value instructions. You add the record at your DNS provider and click Verify in HubSpot.",
+      "effortHours": {
+        "min": 0.25,
+        "max": 0.5
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 2
+      },
+      "links": [
+        {
+          "label": "Verified domains",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/manage-apps-in-hubspot"
+        }
+      ],
+      "claimIds": [
+        "c9",
+        "c10",
+        "c33"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "id": "st8",
+      "phase": "test",
+      "title": "Install in a test account and check the install logs",
+      "detail": "Install into a developer test account using the install URL, then your own production account. For apps on 2025.2+, Development > Monitoring > Logs shows each install attempt (consent shown, callback, token exchange) and where it failed.",
+      "owner": "assist",
+      "ownerNote": "You log in and click Connect app. The agent drives the test API calls and reads the logs you export or paste.",
+      "effortHours": {
+        "min": 1,
+        "max": 3
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Manage apps in HubSpot",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/manage-apps-in-hubspot"
+        }
+      ],
+      "claimIds": [
+        "c59",
+        "c48"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "id": "st9",
+      "phase": "launch",
+      "title": "Sign the AUP and run a pilot of up to 25 customer accounts",
+      "detail": "On the app's Distribution tab click Begin publishing and sign the Acceptable Use Policy; until then only developer test accounts can install. Send the install URL to pilot customers. In each account a Super Admin (or a user with Marketplace access plus the matching permissions) installs; if the account uses app governance, non-admins must request approval. Before listing, every installer sees the unverified warning and types 'I accept the risk'.",
+      "owner": "you",
+      "ownerNote": "You sign the AUP and talk to pilot customers. The agent drafts the pilot install note (see handoffs) and tracks which accounts are active.",
+      "effortHours": {
+        "min": 1,
+        "max": 4
+      },
+      "waitDays": {
+        "min": 3,
+        "max": 30
+      },
+      "links": [
+        {
+          "label": "Install an OAuth marketplace app",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/manage-apps-in-hubspot"
+        },
+        {
+          "label": "Manage access to apps (customer admin)",
+          "url": "https://knowledge.hubspot.com/integrations/manage-access-to-apps"
+        }
+      ],
+      "claimIds": [
+        "c1",
+        "c5",
+        "c6",
+        "c7",
+        "c8",
+        "c55",
+        "c56"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "id": "st10",
+      "phase": "review",
+      "title": "Prepare the listing package",
+      "detail": "Needed: listing copy specific to the integration, a Shared data table that matches every object in your scopes (read and write means bi-directional), pricing that matches your website, a public setup guide (install with scope screen, configure, use, disconnect, uninstall), live support, terms and privacy URLs, and a demo video or guided walkthrough of core flows, configuration and permission use. Testing credentials have not been needed since March 31, 2026. Add the HubSpot Crawler user agent to your site's allowlist so URL checks pass.",
+      "owner": "assist",
+      "ownerNote": "The agent drafts the copy, Shared data table, setup guide and video script, and checks that every URL loads. You record the video, take screenshots in your account and approve pricing.",
+      "effortHours": {
+        "min": 8,
+        "max": 20
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "App listing requirements",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements"
+        },
+        {
+          "label": "Listing your app",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app"
+        }
+      ],
+      "claimIds": [
+        "c11",
+        "c12",
+        "c15",
+        "c16",
+        "c17",
+        "c18",
+        "c28",
+        "c29"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "id": "st11",
+      "phase": "review",
+      "title": "Submit the listing and answer review feedback",
+      "detail": "Development > App Listings > Create listing, fill the wizard, Run validation, then Submit for review and accept the terms. Only a Super Admin can submit. The Ecosystem Quality team sends a first review within 10 business days, and the feedback process should finish within 60 days of feedback being shared. Only one app can be in review at a time; a second submission is rejected automatically.",
+      "owner": "you",
+      "ownerNote": "A Super Admin submits and accepts the partner terms. The agent fixes code or listing issues raised in feedback and drafts replies.",
+      "effortHours": {
+        "min": 2,
+        "max": 8
+      },
+      "waitDays": {
+        "min": 14,
+        "max": 75
+      },
+      "links": [
+        {
+          "label": "Listing your app",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app"
+        }
+      ],
+      "claimIds": [
+        "c88",
+        "c14",
+        "c30",
+        "c75",
+        "c76"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "id": "st12",
+      "phase": "maintain",
+      "title": "Stay on supported versions and keep installs active",
+      "detail": "Platform versions are supported for 18 months: Projects 2025.2 apps must move to 2026.09 by March 2027. v4 APIs lose support on March 30, 2027 and v1–v3 APIs, legacy public apps and legacy private apps in September 2027. Migrate legacy broad scopes (tickets, files, content, automation...) to granular ones before the automatic rollout dates. Keep at least 3 active installs or risk removal; an app with no installs for 180 days is removed as stale. Certification is optional: it needs 6 months listed and 60 active installs, and it must be renewed every two years.",
+      "owner": "agent",
+      "ownerNote": "The agent watches the developer changelog, runs migrations and opens PRs. You approve releases and submit any recertification.",
+      "effortHours": {
+        "min": 2,
+        "max": 8
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Developer changelog",
+          "url": "https://developers.hubspot.com/changelog"
+        },
+        {
+          "label": "Granular scopes migration",
+          "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/migrate-an-app/update-your-app-to-granular-scopes"
+        }
+      ],
+      "claimIds": [
+        "c34",
+        "c35",
+        "c60",
+        "c61",
+        "c65",
+        "c67",
+        "c68",
+        "c79"
+      ],
+      "paths": []
+    }
+  ],
+  "limits": [
+    {
+      "title": "25 installs until the Marketplace listing is approved",
+      "detail": "Apps with marketplace distribution (new or migrated to 2025.2+) can be installed in up to 25 accounts, not counting developer test accounts, until the listing is approved. Migrated legacy public apps with more than 25 installs hit the cap automatically.",
+      "claimIds": [
+        "c1",
+        "c3",
+        "c5"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "Private distribution: 10 allowlisted accounts you can access",
+      "detail": "Privately distributed OAuth apps install in up to 10 allowlisted accounts (100 if built in a Solutions Partner account). You pick allowlisted accounts from production accounts your own HubSpot user can access, so this suits agencies more than SaaS products. You can later switch the app to marketplace distribution without breaking installs.",
+      "claimIds": [
+        "c2",
+        "c4",
+        "c57"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "Unverified-app warning on every install before listing",
+      "detail": "Until HubSpot's Ecosystem Quality team reviews the app, the install flow shows a warning and the installer must type 'I accept the risk'. A verified domain adds your domain to the page but still shows a 'not reviewed' banner.",
+      "claimIds": [
+        "c8",
+        "c9"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "Access tokens expire after 30 minutes",
+      "detail": "Access tokens last 30 minutes (expires_in 1800); refresh them before they expire. A 401 is not a reliable signal to refresh. Tokens have no maximum size.",
+      "claimIds": [
+        "c23",
+        "c25",
+        "c58"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "Rate limits",
+      "detail": "Marketplace OAuth apps: 110 requests per 10 seconds per installing account (CRM Search excluded), and the paid API limit increase doesn't raise it. Private apps and service keys: 100–190 per 10 seconds per app and 250,000–1,000,000 per day per account depending on tier. Keep error responses under 5% of daily requests if you plan to certify.",
+      "claimIds": [
+        "c26",
+        "c27",
+        "c73",
+        "c77"
+      ],
+      "paths": []
+    },
+    {
+      "title": "Single-account credentials",
+      "detail": "Static-token apps install in one standard account at a time (plus up to 10 developer test accounts). Service keys follow private-app limits and only work for REST API calls. Each account can hold at most 100 project apps, service keys and MCP connectors combined.",
+      "claimIds": [
+        "c6",
+        "c72",
+        "c46"
+      ],
+      "paths": [
+        "own-account"
+      ]
+    },
+    {
+      "title": "Sensitive data scopes need HubSpot approval",
+      "detail": "For marketplace-distributed apps, sensitive and highly sensitive scopes must be requested from the Ecosystem Quality team, and the customer account needs an Enterprise subscription. Apps approved for sensitive scopes can't include an MCP server component.",
+      "claimIds": [
+        "c18",
+        "c19",
+        "c78",
+        "c91"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "User-level apps cover fewer features",
+      "detail": "User-level apps support MCP and most CRM object APIs, but not webhooks, app cards, serverless functions, custom workflow actions or agent tools, and only OAuth apps can be user-level.",
+      "claimIds": [
+        "c41",
+        "c42"
+      ],
+      "paths": [
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "Developer test accounts expire",
+      "detail": "You can create up to 10 developer test accounts; each expires after 90 days without API calls unless renewed.",
+      "claimIds": [
+        "c48",
+        "c49"
+      ],
+      "paths": []
+    }
+  ],
+  "customerGates": [
+    {
+      "title": "Only Super Admins or Marketplace-access users can install",
+      "detail": "In a customer's account, installers must be Super Admins, or have the HubSpot Marketplace access permission plus permissions for every scope group the app requests (e.g. Import for crm.import).",
+      "claimIds": [
+        "c55"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "App governance: Super Admins approve apps and installers",
+      "detail": "Super Admins can approve which apps may be installed and by whom. Non-admins trying an unapproved app get 'You're not authorized to install this app' and must request access. This covers all public apps, including OAuth-only connectors, so pilots at larger customers may need a Super Admin sign-off first.",
+      "claimIds": [
+        "c56",
+        "c80",
+        "c81"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "Admins can switch off optional permissions",
+      "detail": "For approved apps, admins can turn optional scopes on or off; required scopes can't be changed. Design the agent to degrade gracefully when an optional scope is missing.",
+      "claimIds": [
+        "c82",
+        "c66"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "Revoking approval uninstalls for everyone",
+      "detail": "If a Super Admin revokes approval, the app is uninstalled for every user who installed it.",
+      "claimIds": [
+        "c83"
+      ],
+      "paths": [
+        "customer-accounts",
+        "ai-agent-user-level"
+      ]
+    },
+    {
+      "title": "User-level apps act within each user's permissions",
+      "detail": "With user-level access, each user installs the app and every action is limited to that user's own HubSpot permissions, so different users of the same customer will see different data.",
+      "claimIds": [
+        "c39",
+        "c43"
+      ],
+      "paths": [
+        "ai-agent-user-level"
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "You can't submit the listing, or reviewers send it back for too few installs.",
+      "cause": "Listing needs at least 3 active installs: unaffiliated production accounts with successful app activity in the last 30 days. Developer test accounts and your own accounts don't count.",
+      "fix": "Run a pilot on the unlisted marketplace app (up to 25 accounts) with real customers before you plan the listing date, and make sure each pilot account is making successful API calls. A third-party report says the 3 accounts must be paid HubSpot accounts; HubSpot's docs don't say so, so prefer paying pilot customers to be safe.",
+      "claimIds": [
+        "c11",
+        "c1",
+        "c84",
+        "c87"
+      ]
+    },
+    {
+      "symptom": "An AI agent or assistant app is refused a listing.",
+      "cause": "Apps where an AI decides which CRM actions to take must enforce user-level permissions; standard account-level OAuth tokens are not enough. An existing account-level app can't be converted.",
+      "fix": "Build a new app with isUserLevel: true (or an MCP auth app) before onboarding customers. If you keep an account-level app, distribute it outside the Marketplace within the 25-install cap.",
+      "claimIds": [
+        "c36",
+        "c37",
+        "c13",
+        "c40",
+        "c45"
+      ]
+    },
+    {
+      "symptom": "Listing stuck in Draft or returned with scope and URL feedback.",
+      "cause": "Unused or extra scopes, a Shared data table that doesn't match the scopes, generic listing copy, or URLs HubSpot's crawler can't load.",
+      "fix": "Remove unused scopes (move tier-specific ones to optional or conditional scopes), document every scoped object in Shared data, and allowlist the HubSpot Crawler user agent before submitting.",
+      "claimIds": [
+        "c15",
+        "c16",
+        "c17",
+        "c12"
+      ]
+    },
+    {
+      "symptom": "Rejected for platform or OAuth version.",
+      "cause": "Since November 2, 2026 new listings must run on platform 2025.2 or 2026.03 (legacy apps and Projects 2023.2/2025.1 are rejected), and new listings must use the OAuth v3 date-based token endpoints.",
+      "fix": "Create the app with the current CLI on 2026.09, call /oauth/2026-03/token (or newer) for token exchange and refresh, and use date-based API paths.",
+      "claimIds": [
+        "c22",
+        "c24",
+        "c35"
+      ]
+    },
+    {
+      "symptom": "Your agent platform or auth layer can't be listed at all.",
+      "cause": "HubSpot doesn't list apps whose main offering is storing or brokering end-user OAuth tokens for third-party developers, developer-only infrastructure, or white-label embedded integrations.",
+      "fix": "List the end-user product that delivers value directly, not the credential or integration layer, or distribute privately and stay within the install caps.",
+      "claimIds": [
+        "c38"
+      ]
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "h1",
+      "kind": "checklist",
+      "title": "HubSpot Marketplace listing submission checklist",
+      "content": "Before you click Submit for review for {{APP_NAME}}:\n\n[ ] App is a CLI project on platformVersion 2026.09 (not a legacy app, not Projects 2023.2/2025.1)\n[ ] distribution: \"marketplace\", auth type: \"oauth\"; OAuth is the only auth method and every request uses this app's client ID\n[ ] If an LLM chooses CRM actions: isUserLevel: true (or built as an MCP auth app)\n[ ] Token exchange and refresh use /oauth/2026-03/token (or newer), not /oauth/v1\n[ ] requiredScopes contains only scopes the app calls today; tier-specific scopes moved to optionalScopes / conditionallyRequiredScopes\n[ ] No legacy CRM cards; app cards only\n[ ] Verified domain set up ({{YOUR_DOMAIN}})\n[ ] At least 3 unaffiliated production HubSpot accounts installed and making successful API calls within the last 30 days: {{PILOT_ACCOUNT_1}}, {{PILOT_ACCOUNT_2}}, {{PILOT_ACCOUNT_3}}\n[ ] Shared data table lists every object in the scopes; read+write objects marked bi-directional\n[ ] Pricing plans match {{PRICING_URL}} and only include plans that can use the integration\n[ ] Public setup guide at {{SETUP_GUIDE_URL}}: install (with scope screen screenshot), configure, use, disconnect, uninstall, effect on data\n[ ] Terms {{TERMS_URL}}, privacy {{PRIVACY_URL}}, support {{SUPPORT_URL}} all load without login; HubSpot Crawler allowlisted in your WAF/CDN\n[ ] Install button URL points at a redirect URL configured in the app\n[ ] Demo video / walkthrough of core flows, configuration and permission use uploaded\n[ ] 800x800 icon with no text; up to 2 categories chosen\n[ ] Submitter is a Super Admin; no other app of yours is currently in review"
+    },
+    {
+      "id": "h2",
+      "kind": "demo_video",
+      "title": "Demo video shot list (listing now, certification later)",
+      "content": "Record in a test account with placeholder data (no real PII). Aim for 3-5 minutes so the same video meets the 3-minute minimum if you apply for certification later. Narrate with audio.\n\n1. (0:00-0:20) What {{APP_NAME}} does and the main use case: \"{{APP_NAME}} lets {{USER_ROLE}} {{ONE_LINE_VALUE}} inside HubSpot.\"\n2. (0:20-1:00) Install: start from {{INSTALL_ENTRY_POINT}}, pick the HubSpot account, show the scope approval screen and say why each scope is requested ({{SCOPE_1}}: {{REASON_1}}; {{SCOPE_2}}: {{REASON_2}}).\n3. (1:00-1:45) Configuration after install: {{SETTINGS_STEPS}}.\n4. (1:45-3:00) Core flow end to end: {{CORE_FLOW}}, then show the resulting record change in HubSpot (contact/deal timeline, properties).\n5. (3:00-3:30) If the agent is user-level: show that a user without permission to edit {{OBJECT}} cannot change it through the agent.\n6. (3:30-4:00) Optional scopes: show what happens when an admin turns {{OPTIONAL_SCOPE}} off.\n7. (4:00-4:30) Disconnect from inside {{APP_NAME}}: show the call to DELETE /appinstalls/v3/external-install and the app disappearing from Settings > Integrations > Connected Apps.\n8. (4:30-4:45) What happens to the customer's HubSpot data after uninstall.\n\nUpload as an unlisted YouTube link. No sales or marketing footage: promotional videos are rejected."
+    },
+    {
+      "id": "h3",
+      "kind": "other",
+      "title": "Pilot install note for a customer's HubSpot admin",
+      "content": "Subject: Connecting {{APP_NAME}} to your HubSpot account (pilot)\n\nHi {{ADMIN_NAME}},\n\nThanks for piloting {{APP_NAME}}. Before HubSpot lists our app in the Marketplace we can connect up to 25 accounts, so the install screen will look a little different from listed apps:\n\n1. Who can install: a Super Admin, or a user with the \"App Marketplace Access\" permission plus access to {{PERMISSION_LIST}}. If your account uses app approvals (Settings > Integrations > Connected Apps > Approved apps), please approve {{APP_NAME}} first, or your users will see \"You're not authorized to install this app\".\n2. Open this link: {{INSTALL_URL}} and choose your HubSpot account.\n3. Review the permissions. Required: {{REQUIRED_SCOPES_PLAIN}}. Optional (you can untick these): {{OPTIONAL_SCOPES_PLAIN}}.\n4. Because we're not reviewed by HubSpot yet, you'll see an unverified-app warning. Check that the domain shown is {{YOUR_DOMAIN}}, type I accept the risk, and click Connect.\n5. {{APP_NAME}} acts with each user's own HubSpot permissions, so each teammate connects separately. (Delete this line if your app is account-level.)\n\nTo disconnect at any time: {{DISCONNECT_PATH}} in {{APP_NAME}}, or Settings > Integrations > Connected Apps in HubSpot.\n\nPlease use it on real work for the next few weeks; active use helps us complete HubSpot's Marketplace review.\n\n{{YOUR_NAME}}"
+    }
+  ],
+  "recentChanges": [
+    {
+      "date": "2025-08-05",
+      "summary": "Certified apps moved to a two-year certification cycle with renewal before expiry.",
+      "claimIds": [
+        "c89",
+        "c67"
+      ]
+    },
+    {
+      "date": "2025-09-01",
+      "summary": "HubSpot Remote MCP server public beta launched.",
+      "claimIds": [
+        "c61"
+      ]
+    },
+    {
+      "date": "2025-09-22",
+      "summary": "Developer platform 2025.2 (launched 3 Sep 2025) brought install caps, enforced from 22 Sep 2025: marketplace-distribution apps are capped at 25 installs until listed, and private OAuth apps at 10 accounts (100 for Solutions Partners).",
+      "claimIds": [
+        "c90",
+        "c1",
+        "c2",
+        "c3"
+      ]
+    },
+    {
+      "date": "2025-12-02",
+      "summary": "November 2025 rollup (published 2 Dec 2025): new AI connectors on the Marketplace must support user-level permissions (rebuild on the HubSpot MCP server); non-compliant ones can only be distributed outside the Marketplace under the install caps.",
+      "claimIds": [
+        "c13",
+        "c45"
+      ]
+    },
+    {
+      "date": "2026-01-13",
+      "summary": "Self-service MCP Auth Apps (MCP connectors) public beta: create OAuth 2.1 credentials for your own agent or MCP client.",
+      "claimIds": [
+        "c62"
+      ]
+    },
+    {
+      "date": "2026-02-27",
+      "summary": "OAuth install event logs added for apps on platform 2025.2+.",
+      "claimIds": [
+        "c59"
+      ]
+    },
+    {
+      "date": "2026-03-09",
+      "summary": "Legacy developer accounts were migrated into standard HubSpot accounts; development tools now live in any standard account.",
+      "claimIds": [
+        "c47"
+      ]
+    },
+    {
+      "date": "2026-03-31",
+      "summary": "Testing credentials no longer required for listing submissions; demo videos or guided walkthroughs replace them.",
+      "claimIds": [
+        "c28",
+        "c29"
+      ]
+    },
+    {
+      "date": "2026-04-14",
+      "summary": "App install governance public beta: Super Admins approve apps, choose who can install, and control optional data permissions.",
+      "claimIds": [
+        "c80"
+      ]
+    },
+    {
+      "date": "2026-05-07",
+      "summary": "OAuth v3 (date-based) endpoints required for new listings and certifications; token security questionnaire added for certification and sensitive-scope requests; from 2 Nov 2026 apps on legacy or Projects 2023.2/2025.1 are rejected for new listings.",
+      "claimIds": [
+        "c24",
+        "c35",
+        "c91"
+      ]
+    },
+    {
+      "date": "2026-09-08",
+      "summary": "Granular scopes required for new apps; legacy broad scopes (tickets, files, content, HubDB...) migrate in phases with automatic rollout in March and September 2027.",
+      "claimIds": [
+        "c65",
+        "c85"
+      ]
+    },
+    {
+      "date": "2026-09-15",
+      "summary": "User-level apps generally available and service keys in public beta (platform 2026.09); v1-v3 APIs, legacy public apps and legacy private apps go unsupported with enforcement in September 2027; Projects 2025.2 apps must move to 2026.09 by March 2027.",
+      "claimIds": [
+        "c43",
+        "c53",
+        "c60",
+        "c34"
+      ]
+    },
+    {
+      "date": "2026-10-26",
+      "summary": "Legacy private app creation disabled for existing accounts (28 Sep 2026 for new accounts); service keys are the replacement.",
+      "claimIds": [
+        "c86"
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "summary": "OAuth access tokens have no maximum size; the old advice to store them in 512-character fields was withdrawn.",
+      "claimIds": [
+        "c58"
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "name": "Authorize endpoint with a made-up client ID",
+      "target": "https://app.hubspot.com/oauth/authorize?client_id=pathfinder-probe&scope=oauth&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback",
+      "ok": true,
+      "observation": "HTTP 200 · Page loads, but it renders in the browser, so the outcome isn't readable without one",
+      "ranAt": "2026-12-04T17:23:09.001Z"
+    },
+    {
+      "name": "Developer account sign-up",
+      "target": "https://app.hubspot.com/signup-hubspot/developers",
+      "ok": true,
+      "observation": "HTTP 302 · Redirects to https://app.hubspot.com/signup-hubspot/crm (the standard sign-up, flagged as a developer)",
+      "ranAt": "2026-12-04T17:23:09.278Z"
+    }
+  ],
+  "attempts": [],
+  "uncertainties": [
+    {
+      "question": "How long does a first listing review really take end to end?",
+      "why": "HubSpot only states an initial response within 10 business days and up to 60 days of feedback. The one real-world account found (about 2 weeks to start of review, then 3 days after clarifications) is a third-party summary of a forum thread. The HubSpot community forum itself returns HTTP 403 to plain fetches, so threads there could not be checked."
+    },
+    {
+      "question": "Do MCP auth apps (MCP connectors) count against the 25-install or 10-account caps, and how are they listed or 'verified'?",
+      "why": "The MCP connector docs mention only the combined limit of 100 apps/keys/connectors per account. A community thread asking exactly this exists but could not be fetched (HTTP 403)."
+    },
+    {
+      "question": "Must the 3 active installs come from paid HubSpot accounts?",
+      "why": "A third-party summary of a forum thread says so; HubSpot's own docs only say 'unique HubSpot production accounts, unaffiliated with your organization'."
+    },
+    {
+      "question": "Is app governance (Super Admin approval) on by default in every customer account?",
+      "why": "The Spring 2026 changelog called it a public beta; the October 2026 knowledge base article describes it without a beta label and says non-admins must request access, but doesn't say whether accounts can opt out."
+    },
+    {
+      "question": "How long do refresh tokens last?",
+      "why": "The token docs call refresh tokens long-term credentials but give no lifetime; the MCP connector troubleshooting notes they can expire or be invalidated."
+    },
+    {
+      "question": "How long does sensitive-scope approval take?",
+      "why": "The sensitive data docs describe a request form, Ecosystem Quality review, testing and compliance checks, but give no timeline."
+    },
+    {
+      "question": "Is the active-install check enforced automatically at submission?",
+      "why": "A third-party guide cites a HubSpot community announcement that the submission flow checks active installs since 19 Aug 2026; the official changelog index fetched here did not show it, and the forum post itself returned HTTP 403."
+    }
+  ],
+  "checklist": [
+    {
+      "question": "Does it support OAuth for third-party apps, and with which flows?",
+      "status": "answered"
+    },
+    {
+      "question": "Where do you register an app, and what account do you need?",
+      "status": "answered"
+    },
+    {
+      "question": "What works before any review (user caps, install caps, token expiry, rate limits)?",
+      "status": "answered"
+    },
+    {
+      "question": "What review or verification exists, what triggers it, what does it need, and how long does it take?",
+      "status": "partial"
+    },
+    {
+      "question": "Which scopes are sensitive for common agent use cases?",
+      "status": "answered"
+    },
+    {
+      "question": "What changed in the last 18 months?",
+      "status": "answered"
+    },
+    {
+      "question": "What gets apps rejected, and how do you fix it?",
+      "status": "answered"
+    },
+    {
+      "question": "What does the customer's admin control (admin consent, app allowlisting)?",
+      "status": "answered"
+    },
+    {
+      "question": "What ongoing obligations exist (re-verification, re-review on scope changes)?",
+      "status": "answered"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "From 22 Sep 2025, apps created on or migrated to platform 2025.2 are capped at 25 installs until listed on the HubSpot Marketplace.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "Starting on September 22nd, 2025 , apps that are created or migrated to version 2025.2 are capped at 25 installs until they are listed on the HubSpot Marketplace .",
+      "check": "quote_found"
+    },
+    {
+      "id": "c2",
+      "text": "Privately distributed OAuth apps can be installed in up to 10 customer accounts, or 100 when built in a Solutions Partner account.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "For privately distributed OAuth apps , you can install into up to 10 customer portals by default , or up to 100 customer portals when the app is created in a Solutions Partner portal",
+      "check": "quote_found"
+    },
+    {
+      "id": "c3",
+      "text": "Migrating a legacy public app with more than 25 installs to the new platform enforces the install cap automatically.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "When migrating existing legacy public apps with more than 25 installs to the new Developer Platform, the install limit will be automatically enforced.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c4",
+      "text": "A private-distribution app can be switched to marketplace distribution later without interrupting existing installs.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "You can also start with a private distribution project-based app and switch it to marketplace distribution later without interrupting existing installs",
+      "check": "quote_found"
+    },
+    {
+      "id": "c5",
+      "text": "An unlisted marketplace OAuth app can be installed in up to 25 accounts, not counting developer test accounts.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "Marketplace OAuth app prior to listing: can be installed in up to 25 accounts ( not including developer test accounts). Marketplace OAuth app after being listed: can be installed in unlimited accounts.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c6",
+      "text": "Static-token apps install in one standard account at a time plus up to 10 developer test accounts.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "Static token apps: can only be installed in 1 standard HubSpot account at a time, and up to 10 developer test accounts .",
+      "check": "quote_found"
+    },
+    {
+      "id": "c7",
+      "text": "Marketplace apps can't be installed outside developer test accounts until the Acceptable Use Policy is signed.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "Review and sign the Acceptable Use Policy (AUP). Until the AUP is signed, you won't be able to install your app in accounts other than developer test accounts.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c8",
+      "text": "Before the Ecosystem Quality team has verified the app, installers see a warning and must type 'I accept the risk'.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "In the dialog box, double-check all details of the app to confirm that the unverified app matches what you expect. Then type I accept the risk , and click Connect to authorize the app.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c9",
+      "text": "With a verified domain but no listing, the install page shows the domain and a banner that HubSpot hasn't reviewed the app.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "When an app does have a verified domain but isn't officially listed on the HubSpot Marketplace, HubSpot will display the verified domain, along with a banner to indicate that the app hasn't been reviewed or explicitly approved by HubSpot.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c10",
+      "text": "Domain verification usually completes within an hour but DNS can take up to 48 hours.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "The verification process usually completes within an hour, but you may need to wait up to 48 hours for the new DNS information to propagate.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c11",
+      "text": "A listing needs at least three active installs: unaffiliated production accounts with successful app activity in the past 30 days.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Installs: your app must have at least three active, unique installs. ... Active installs are the number of unique HubSpot production accounts, unaffiliated with your organization, showing successful app activity within the past 30 days.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c12",
+      "text": "Missing or inaccurate key listing fields put the listing into Draft mode.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "These fields are particularly important and failure to meet these requirements will cause your listing to be set to Draft mode only",
+      "check": "quote_found"
+    },
+    {
+      "id": "c13",
+      "text": "AI connector apps must require user-level permissions or be built with HubSpot's MCP Server to be listed.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "AI connectors : if your app is an AI connector - an app that primarily connects HubSpot to external generative AI tools - it must require user-level permissions by setting access to user-level or be built with HubSpot's MCP Server .",
+      "check": "quote_found"
+    },
+    {
+      "id": "c14",
+      "text": "HubSpot's first listing review comes within 10 business days and the feedback process should finish within 60 days of feedback.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Once you submit your listing, the HubSpot Ecosystem Quality team will complete an initial review within 10 business days. ... The entire app review and feedback process should take no more than 60 days from the time feedback is shared.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c15",
+      "text": "Listed apps must use every scope they request; unused scopes must be removed or made optional/conditional.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Your app must use all of the scopes that it requests during installation. Scopes that are not used must be removed.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c16",
+      "text": "Every object in the app's OAuth scopes must appear in the listing's Shared data table.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "All objects selected in your OAuth scopes should be documented in the Shared data table.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c17",
+      "text": "HubSpot recommends allowlisting the HubSpot Crawler user agent before submitting, since listing URLs are crawled.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "it is strongly recommended to work with your site administrator to add HubSpot's crawler's user agent, HubSpot Crawler , to the allow list as an exemption prior to submitting your app listing.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c18",
+      "text": "Marketplace-distributed apps must request sensitive data scopes from HubSpot's Ecosystem Quality team.",
+      "level": "official",
+      "sourceId": "s12",
+      "quote": "intended for distribution on the HubSpot Marketplace, you'll need to request access to specific sensitive scopes from HubSpot's Ecosystem Quality team.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c19",
+      "text": "Sensitive data access requires the customer account to have an Enterprise subscription.",
+      "level": "official",
+      "sourceId": "s12",
+      "quote": "The HubSpot account must have an Enterprise subscription to access Sensitive Data functionality.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c20",
+      "text": "OAuth is required to install in multiple accounts; static tokens are for a single account.",
+      "level": "official",
+      "sourceId": "s5",
+      "quote": "OAuth is required for multiple accounts, while static auth access tokens are used for installing in a single account at a time.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c21",
+      "text": "Listed and certified apps must use the OAuth authorization code flow.",
+      "level": "official",
+      "sourceId": "s8",
+      "quote": "Be authenticated by the OAuth authorization code flow",
+      "check": "quote_found"
+    },
+    {
+      "id": "c22",
+      "text": "Multi-account OAuth apps need a hosted OAuth backend that runs the flow and manages tokens.",
+      "level": "official",
+      "sourceId": "s5",
+      "quote": "You'll need to set up and host an OAuth backend service (e.g., hosted as a Docker instance using a cloud service provider) to initiate the OAuth process and manage token data for users installing your app in their account.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c23",
+      "text": "OAuth access tokens expire after 30 minutes.",
+      "level": "official",
+      "sourceId": "s6",
+      "quote": "This token is provided as a Bearer token in the request, and expires after 30 minutes.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c24",
+      "text": "New listings, certifications and recertifications must use the new OAuth v3 endpoints.",
+      "level": "official",
+      "sourceId": "s4",
+      "quote": "Effective immediately, all new app listings, certification submissions, and apps undergoing recertification, must use the new OAuth v3 endpoints .",
+      "check": "quote_found"
+    },
+    {
+      "id": "c25",
+      "text": "A 401 response is not a valid signal to fetch a new access token; apps must track expiry.",
+      "level": "official",
+      "sourceId": "s7",
+      "quote": "Apps are responsible for storing time-to-live (TTL) data and refreshing user access tokens in accordance with this protocol. ... Unauthorized (401) requests are not a valid indicator that a new access token must be retrieved.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c26",
+      "text": "Marketplace OAuth apps are limited to 110 requests per 10 seconds per installing account, excluding CRM Search.",
+      "level": "official",
+      "sourceId": "s7",
+      "quote": "each HubSpot account that installs your app is limited to 110 requests every 10 seconds. This excludes the CRM Search API .",
+      "check": "quote_found"
+    },
+    {
+      "id": "c27",
+      "text": "Private apps get 100–190 requests per 10 seconds per app and 250,000–1,000,000 per day per account depending on tier.",
+      "level": "official",
+      "sourceId": "s7",
+      "quote": "(Any Hub) Free and Starter 100 / app 250,000 / account (Any Hub) Professional 190 / app 625,000 / account (Any Hub) Enterprise 190 / app 1,000,000 / account",
+      "check": "quote_found"
+    },
+    {
+      "id": "c28",
+      "text": "Since 31 Mar 2026, listing submissions no longer need testing credentials.",
+      "level": "official",
+      "sourceId": "s4",
+      "quote": "As of March 31, 2026 , testing credentials no longer need to be provided for app listing submissions.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c29",
+      "text": "Listing submissions should include demo videos or guided walkthroughs of core flows, configuration and permission use.",
+      "level": "official",
+      "sourceId": "s4",
+      "quote": "Instead, demo videos or guided walkthroughs demonstrating core user flows, configuration, and permission usage should be provided.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c30",
+      "text": "Only one app can be in listing review at a time; extra submissions are rejected automatically.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "you can only submit one app at a time for approval. Any additional apps submitted while the initial app is being processed will automatically be rejected.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c31",
+      "text": "Listing, certification and Marketplace installs are free and HubSpot takes no revenue share.",
+      "level": "official",
+      "sourceId": "s8",
+      "quote": "No, we do not charge you a fee to list or certify your apps in the HubSpot Marketplace, nor a fee for installs generated through the HubSpot Marketplace. There is no revenue sharing.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c32",
+      "text": "Hands-on effort for a first listing (copy, Shared data, setup guide, video, review fixes) is estimated at 2–5 working days; this is our judgment, not a HubSpot figure.",
+      "level": "inferred",
+      "sourceId": null,
+      "quote": null,
+      "check": "not_checked"
+    },
+    {
+      "id": "c33",
+      "text": "Certified apps must be associated with a verified domain.",
+      "level": "official",
+      "sourceId": "s8",
+      "quote": "Use OAuth authentication and all scopes it requires. Be associated with a verified domain .",
+      "check": "quote_found"
+    },
+    {
+      "id": "c34",
+      "text": "Apps on Projects 2025.2 or older must migrate to 2026.09 by March 2027.",
+      "level": "official",
+      "sourceId": "s13",
+      "quote": "Projects 2025.2 is going unsupported. Apps on the Projects 2025.2 framework, or older, need to migrate to the current version (2026.09) by March 2027.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c35",
+      "text": "From 2 Nov 2026, apps on legacy apps or Projects 2023.2/2025.1 are rejected for new listings.",
+      "level": "official",
+      "sourceId": "s4",
+      "quote": "Starting November 2, 2026 : Apps must be on a supported developer platform version (v2025.2 or v2026.03). Apps using legacy apps or Projects 2023.2 / 2025.1 will be rejected for new listings",
+      "check": "quote_found"
+    },
+    {
+      "id": "c36",
+      "text": "Apps where an AI decides which CRM actions to take must enforce user-level permissions; standard OAuth tokens are not enough.",
+      "level": "official",
+      "sourceId": "s10",
+      "quote": "apps where an AI interprets natural language and decides which CRM actions to take must enforce user-level permissions ... Standard OAuth tokens are not sufficient for this purpose.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c37",
+      "text": "Such AI apps must be built as an MCP auth app or a project-based MCP app with isUserLevel: true.",
+      "level": "official",
+      "sourceId": "s10",
+      "quote": "Build requirements : apps must be built with either the MCP auth app , or the project-based MCP app if also using isUserLevel: true .",
+      "check": "quote_found"
+    },
+    {
+      "id": "c38",
+      "text": "Apps whose main offering is brokering end-user OAuth tokens or credentials for third-party developers can't be listed.",
+      "level": "official",
+      "sourceId": "s10",
+      "quote": "Credential and token brokering : apps with a primary commercial offering of storing, managing, or distributing end-user OAuth tokens or API credentials on behalf of third-party developers.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c39",
+      "text": "With user-level access, each user whose permissions match the app's scopes can install it.",
+      "level": "official",
+      "sourceId": "s11",
+      "quote": "When user-level access is set up, each user that meets your app's configured scopes that correspond to their in-app permissions can install the app.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c40",
+      "text": "Account-level apps can't be migrated to user-level access; a new app is needed.",
+      "level": "official",
+      "sourceId": "s11",
+      "quote": "existing apps using account-level access cannot currently be migrated to user-level access. You'll need to create a new app with user-level access to leverage this functionality.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c41",
+      "text": "User-level apps don't support serverless functions, webhooks, custom workflow actions or agent tools.",
+      "level": "official",
+      "sourceId": "s11",
+      "quote": "Serverless functions Yes No Webhooks (v3, v4) Yes No Custom workflow actions Yes No Agent tools Yes No",
+      "check": "quote_found"
+    },
+    {
+      "id": "c42",
+      "text": "Only OAuth apps can be user-level.",
+      "level": "official",
+      "sourceId": "s11",
+      "quote": "Only OAuth authentication allows user-level access. Apps with static auth do not support user-level access.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c43",
+      "text": "User-level apps became generally available in platform 2026.09 and enforce each user's HubSpot permissions at runtime.",
+      "level": "official",
+      "sourceId": "s16",
+      "quote": "User-level apps (general available) : apps that act on behalf of specific users, enforcing that user's exact HubSpot permissions at runtime.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c44",
+      "text": "User-level access needs HubSpot CLI 8.15.0 and platformVersion 2026.09.",
+      "level": "official",
+      "sourceId": "s11",
+      "quote": "make sure you're on the latest version of the HubSpot CLI ( 8.15.0 ), and that the platformVersion field is set to 2026.09 in your project's top-level hsproject.json file.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c45",
+      "text": "AI connectors that don't rebuild on the HubSpot MCP server can still be distributed outside the Marketplace.",
+      "level": "official",
+      "sourceId": "s18",
+      "quote": "AI connector apps that do not wish to rebuild using the official HubSpot MCP server can continue to distribute their app and drive installs outside the Marketplace.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c46",
+      "text": "An account can hold at most 100 project apps, service keys and MCP connectors combined.",
+      "level": "official",
+      "sourceId": "s19",
+      "quote": "there is a combined limit of 100 project-based apps, service keys, and MCP connectors per HubSpot account.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c47",
+      "text": "Legacy developer accounts were migrated into standard HubSpot accounts on 9 Mar 2026.",
+      "level": "official",
+      "sourceId": "s14",
+      "quote": "as of March 9, 2026, all legacy developer accounts were migrated to standard HubSpot accounts.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c48",
+      "text": "You can create up to 10 developer test accounts.",
+      "level": "official",
+      "sourceId": "s14",
+      "quote": "You can create up to 10 test accounts to test apps and integrations without affecting any real HubSpot data.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c49",
+      "text": "Developer test accounts expire after 90 days without API calls.",
+      "level": "official",
+      "sourceId": "s14",
+      "quote": "Developer test accounts will expire after 90 days if no API calls are made to the account.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c50",
+      "text": "New apps are created as projects with the HubSpot CLI.",
+      "level": "official",
+      "sourceId": "s27",
+      "quote": "Apps on the new developer platform (versions 2025.2 and 2026.03 ) are initialized using the HubSpot CLI, via a series of streamlined commands.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c51",
+      "text": "Legacy public and private apps can no longer be created.",
+      "level": "official",
+      "sourceId": "s15",
+      "quote": "Legacy public apps and private apps can no longer be created. Existing legacy apps are still currently supported, but don't have access to the latest app features.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c52",
+      "text": "Redirect URIs must use HTTPS for production apps.",
+      "level": "official",
+      "sourceId": "s26",
+      "quote": "The URL that the user will be redirected to after they authorize your app for the requested scopes. For production applications, https is required.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c53",
+      "text": "HubSpot recommends service keys for internal tools and AI agent integrations in a single account, with no OAuth backend needed.",
+      "level": "official",
+      "sourceId": "s13",
+      "quote": "Service Keys are the recommended path for lightweight integrations, internal tools, and AI agent integrations, with no full OAuth backend required.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c54",
+      "text": "Authorization codes must be exchanged within a short window and can't be reused.",
+      "level": "official",
+      "sourceId": "s6",
+      "quote": "Your app then has a short window to exchange it for an access token and a refresh token, after which the authorization code cannot be reused.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c55",
+      "text": "In a customer account, only Super Admins or users with Marketplace access plus the requested scope permissions can install apps.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "The following users can install an app in a standard HubSpot account: Super admins Users with the HubSpot Marketplace access permission along with any scope groups requested by the app",
+      "check": "quote_found"
+    },
+    {
+      "id": "c56",
+      "text": "App governance covers all public apps, including OAuth-only connectors.",
+      "level": "official",
+      "sourceId": "s9",
+      "quote": "App governance applies to all public apps, including apps that only request the OAuth scope (e.g., custom OAuth connectors for third-party platforms).",
+      "check": "quote_found"
+    },
+    {
+      "id": "c57",
+      "text": "To allowlist accounts for a private app you choose from production accounts your own HubSpot user can access.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "In the right panel, under Other production accounts , review the list of production accounts that your HubSpot user currently has access to.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c58",
+      "text": "Access tokens have no maximum size, replacing the earlier advice to store them in 512-character fields.",
+      "level": "official",
+      "sourceId": "s24",
+      "quote": "OAuth access tokens have no defined maximum size, and we've updated our documentation to reflect this. This replaces the previous recommendation to store access tokens in fields that allow at least 512 characters.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c59",
+      "text": "Apps on platform 2025.2+ get OAuth install event logs.",
+      "level": "official",
+      "sourceId": "s23",
+      "quote": "We're adding OAuth install event logs to the Developer Platform, providing enhanced install visibility for all apps built on version 2025.2 or newer.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c60",
+      "text": "v1-v3 APIs, legacy public apps and legacy private apps lose support with enforcement in September 2027.",
+      "level": "official",
+      "sourceId": "s13",
+      "quote": "At Fall Spotlight on September 15, HubSpot is announcing the end of support for v1-v3 APIs, legacy public apps, and legacy private apps, all with a September 2027 enforcement date.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c61",
+      "text": "The HubSpot Remote MCP server public beta went live on 1 Sep 2025.",
+      "level": "official",
+      "sourceId": "s20",
+      "quote": "The initial public beta for the HubSpot Remote MCP Server went live on September 1, 2025.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c62",
+      "text": "Self-service MCP Auth Apps went into public beta on 13 Jan 2026.",
+      "level": "official",
+      "sourceId": "s20",
+      "quote": "A new public beta for self-service connector creation and management using the MCP Auth Apps UI for ecosystem partners and customers went live on January 13, 2026.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c63",
+      "text": "The HubSpot MCP server requires OAuth with PKCE.",
+      "level": "official",
+      "sourceId": "s19",
+      "quote": "An MCP client that supports OAuth with PKCE (Proof Key for Code Exchange). PKCE is required for authenticating with HubSpot's MCP server.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c64",
+      "text": "Client credentials tokens are only used for the webhooks journal API.",
+      "level": "official",
+      "sourceId": "s5",
+      "quote": "Currently, the only feature using client credential tokens is the webhooks journal API .",
+      "check": "quote_found"
+    },
+    {
+      "id": "c65",
+      "text": "Granular scope migration phase 1 began 8 Sep 2026 and phase 2 starts 2 Dec 2026.",
+      "level": "official",
+      "sourceId": "s22",
+      "quote": "To provide enough notice for developers, the migration is split into several phases: the first phase began on September 8, 2026, and the second phase starts on December 2, 2026.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c66",
+      "text": "Optional scopes don't block installation and are passed in the optional_scope parameter.",
+      "level": "official",
+      "sourceId": "s36",
+      "quote": "Optional scopes: scopes that are not required to successfully install your app. These scopes are included in the optional_scope query parameter in your app's install URL.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c67",
+      "text": "Certifications last two years on a rolling basis and must be renewed.",
+      "level": "official",
+      "sourceId": "s8",
+      "quote": "App certifications are valid on a rolling basis for two years, and must be renewed. Failure to renew your certification will result in the removal of your certified status.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c68",
+      "text": "Certification needs 6 months listed and at least 60 active installs.",
+      "level": "official",
+      "sourceId": "s25",
+      "quote": "You will not be able to apply unless your app has been listed for at least 6 months and has at least 60 active installs and the needed amount of API traffic.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c69",
+      "text": "Super admins and partner admins can use the developer platform by default.",
+      "level": "official",
+      "sourceId": "s28",
+      "quote": "By default, all super admins and partner admins have access to the developer platform.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c70",
+      "text": "A service key works immediately after creation.",
+      "level": "official",
+      "sourceId": "s29",
+      "quote": "Once created, your service key can be used immediately to make requests for data in your account",
+      "check": "quote_found"
+    },
+    {
+      "id": "c71",
+      "text": "Service keys can auto-rotate every 3, 6 or 12 months.",
+      "level": "official",
+      "sourceId": "s29",
+      "quote": "In the dropdown menu, select whether you want to rotate the key every 3, 6, or 12 months.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c72",
+      "text": "Service keys can't authenticate webhooks or UI extensions; they only make REST API requests.",
+      "level": "official",
+      "sourceId": "s29",
+      "quote": "You cannot use service keys to authenticate webhooks, make calls within a UI extension, or leverage other developer platform functionality other than making REST API requests.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c73",
+      "text": "Call limits depend on the installing account's subscription and any purchased API limit increase.",
+      "level": "official",
+      "sourceId": "s7",
+      "quote": "The number of calls your app can make is based on your account subscription in the account it's installed in, and whether you've purchased the API limit increase .",
+      "check": "quote_found"
+    },
+    {
+      "id": "c74",
+      "text": "Hands-on effort to a first working customer install (CLI project, OAuth backend, hosting, test install) is estimated at 1–3 days; this is our judgment.",
+      "level": "inferred",
+      "sourceId": null,
+      "quote": null,
+      "check": "not_checked"
+    },
+    {
+      "id": "c75",
+      "text": "Third-party report of a recent listing: about 2 weeks from submission to start of review.",
+      "level": "community",
+      "sourceId": "s31",
+      "quote": "Initial Submission to Review: It took them approximately 2 weeks to get from initial submission to the start of the review process.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c76",
+      "text": "Third-party report: after clarifications with an assigned Technical Program Manager, the app was verified within 3 days.",
+      "level": "community",
+      "sourceId": "s31",
+      "quote": "After the initial review, they needed to clarify a couple of things, but with a Technical Program Manager assigned, their app was verified within 3 days.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c77",
+      "text": "Apps planning certification must keep error responses under 5% of daily requests.",
+      "level": "official",
+      "sourceId": "s7",
+      "quote": "Requests resulting in an error response shouldn't exceed 5% of your total daily requests. If you plan on listing your app in the HubSpot Marketplace , it must stay under this 5% limit to be certified.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c78",
+      "text": "Apps approved for sensitive data scopes may not include an MCP server component.",
+      "level": "official",
+      "sourceId": "s34",
+      "quote": "Sensitive data: apps approved for access to sensitive data scopes may not include an MCP component.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c79",
+      "text": "Apps not installed for 180 days are removed from the Marketplace as stale.",
+      "level": "official",
+      "sourceId": "s10",
+      "quote": "When an app hasn't been installed in 180 days, it is considered stale and removed from the HubSpot Marketplace.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c80",
+      "text": "Spring 2026 app governance beta: admins approve apps, choose installers, set optional permissions and revoke approval.",
+      "level": "official",
+      "sourceId": "s17",
+      "quote": "With this public beta, admins can approve which apps are allowed, control which users can install each app, customize optional data permissions (such as read-only vs. write access) and revoke approval at any time.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c81",
+      "text": "Non-admins installing an unapproved app get an error and must ask a Super Admin.",
+      "level": "official",
+      "sourceId": "s9",
+      "quote": "If a non-admin user attempts to install an unapproved app, they'll receive the following error message You're not authorized to install this app. Please contact your super admin to request access",
+      "check": "quote_found"
+    },
+    {
+      "id": "c82",
+      "text": "Admins can allow or restrict each approved app's optional permissions.",
+      "level": "official",
+      "sourceId": "s9",
+      "quote": "Customize optional data permissions : allow or restrict optional permissions for each approved app.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c83",
+      "text": "Revoking approval uninstalls the app for all users.",
+      "level": "official",
+      "sourceId": "s9",
+      "quote": "Revoking approval for an app will uninstall it for all users who have previously installed it.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c84",
+      "text": "Third-party guide: the install requirement is where most first listings stall; test, sandbox and own-company accounts don't count, and no separate process substitutes for real installs.",
+      "level": "community",
+      "sourceId": "s30",
+      "quote": "The install rule is where most first listings stall. ... Developer test accounts, sandboxes and your own company's accounts don't count, and HubSpot staff have told developers in a community thread that no separate process substitutes for those installs.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c85",
+      "text": "New apps must use granular scopes from 8 Sep 2026 instead of broad scopes like tickets, files and content.",
+      "level": "official",
+      "sourceId": "s35",
+      "quote": "HubSpot is replacing broad scopes like tickets, files, and content, plus the HubDB scope, with least-privilege equivalents such as crm.objects.tickets.read versus .write . New apps must use them starting September 8, 2026.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c86",
+      "text": "Legacy private app creation was disabled on 26 Oct 2026 for existing accounts.",
+      "level": "official",
+      "sourceId": "s32",
+      "quote": "Existing HubSpot accounts (created before September 28, 2026): Legacy private app creation is disabled on October 26, 2026",
+      "check": "quote_found"
+    },
+    {
+      "id": "c87",
+      "text": "Third-party report (relaying a forum thread) that the 3 listing installs must be paid HubSpot accounts.",
+      "level": "community",
+      "sourceId": "s31",
+      "quote": "Paid Accounts Only: Crucially, these must be paid HubSpot accounts . Your own developer or company account does not count towards this minimum.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c88",
+      "text": "Only a Super Admin can update and submit an app listing.",
+      "level": "official",
+      "sourceId": "s21",
+      "quote": "Please note: You must be a Super Admin to update and submit an app listing.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c89",
+      "text": "Since 5 Aug 2025, certified apps are on a two-year certification cycle.",
+      "level": "official",
+      "sourceId": "s8",
+      "quote": "As of August 5, 2025, all certified apps are now subject to a two year certification cycle, introduced earlier this year, to ensure ongoing compliance with HubSpot's evolving standards.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c90",
+      "text": "Developer platform 2025.2 launched on 3 Sep 2025 and introduced install limits for marketplace-distribution apps.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "On September 3rd, 2025, HubSpot launched the new Developer Platform , version 2025.2 , which introduced new customer install limits for marketplace distribution apps",
+      "check": "quote_found"
+    },
+    {
+      "id": "c91",
+      "text": "A token access and storage security questionnaire applies to certification and will also apply to sensitive-scope requests.",
+      "level": "official",
+      "sourceId": "s4",
+      "quote": "The questionnaire extends beyond certification and will also be implemented for other programs, such as requesting access to sensitive data scopes.",
+      "check": "quote_found"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://developers.hubspot.com/changelog/new-marketplace-distribution-app-install-limits",
+      "title": "New Marketplace Distribution App Install Limits (Developer Changelog)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s2",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/manage-apps-in-hubspot",
+      "title": "Manage apps in HubSpot",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s3",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
+      "title": "App listing requirements in the HubSpot Marketplace",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s4",
+      "url": "https://developers.hubspot.com/changelog/app-listing-and-app-certification-requirement-updates-for-may-2026",
+      "title": "App Listing and App Certification Requirement Updates for May 2026",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s5",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/overview",
+      "title": "Authentication overview",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s6",
+      "url": "https://developers.hubspot.com/docs/api-reference/latest/authentication/manage-oauth-tokens",
+      "title": "Manage OAuth access tokens with the 2026-09 API",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s7",
+      "url": "https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines",
+      "title": "API usage guidelines and limits",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s8",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/apply-for-certification/certification-requirements",
+      "title": "HubSpot Marketplace certification requirements",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s9",
+      "url": "https://knowledge.hubspot.com/integrations/manage-access-to-apps",
+      "title": "Manage access to apps (Knowledge Base)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s10",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/marketplace-restrictions",
+      "title": "HubSpot Marketplace restrictions",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s11",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/user-level-apps",
+      "title": "Configure user-level access for an app",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s12",
+      "url": "https://developers.hubspot.com/docs/api-reference/latest/crm/properties/sensitive-data",
+      "title": "Access and manage Sensitive Data",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s13",
+      "url": "https://developers.hubspot.com/changelog/legacy-apis-and-legacy-apps-whats-going-unsupported-and-when",
+      "title": "Legacy APIs and Apps: What's Going Unsupported and When",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s14",
+      "url": "https://developers.hubspot.com/docs/getting-started/account-types",
+      "title": "HubSpot Account Types",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s15",
+      "url": "https://developers.hubspot.com/docs/apps/legacy-apps/overview",
+      "title": "Legacy apps",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s16",
+      "url": "https://developers.hubspot.com/changelog/fall-2026-spotlight",
+      "title": "Fall 2026 Spotlight - Developer / Builder Updates",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s17",
+      "url": "https://developers.hubspot.com/changelog/spring-2026-spotlight",
+      "title": "Spring 2026 Spotlight",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s18",
+      "url": "https://developers.hubspot.com/changelog/november-2025-developer-rollup",
+      "title": "November 2025 Developer Rollup",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s19",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-a-custom-mcp-connector",
+      "title": "Create a custom MCP connector",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s20",
+      "url": "https://developers.hubspot.com/changelog/public-beta-self-service-mcp-auth-apps-for-the-hubspot-remote-mcp-server",
+      "title": "Public Beta: Self-Service MCP Auth Apps for the HubSpot Remote MCP Server",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s21",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app",
+      "title": "HubSpot Marketplace | Listing your app",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s22",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/migrate-an-app/update-your-app-to-granular-scopes",
+      "title": "Update your app to use granular scopes",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s23",
+      "url": "https://developers.hubspot.com/changelog/february-2026-developer-rollup",
+      "title": "February 2026 Developer Rollup",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s24",
+      "url": "https://developers.hubspot.com/changelog/november-2026-rollup",
+      "title": "November 2026 Rollup",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s25",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/apply-for-certification/applying-for-app-certification",
+      "title": "Applying for app certification",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s26",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/oauth/oauth-quickstart-guide",
+      "title": "OAuth quickstart guide",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s27",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-an-app",
+      "title": "Create a new app using the CLI",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s28",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/developer-seats",
+      "title": "Manage developer seats",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s29",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/account-service-keys",
+      "title": "Make API requests using a service key",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s30",
+      "url": "https://appnigma.ai/blogs/hubspot-marketplace-complete-guide/",
+      "title": "HubSpot App Marketplace Listing Requirements and Process (Appnigma)",
+      "publisher": "third_party",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s31",
+      "url": "https://eshopman.com/blog/development-integrations/hubspot-app-marketplace-your-guide-to-seamless-submission-account-management/",
+      "title": "HubSpot App Marketplace: Submission Best Practices, Account Types, & Transfers (ESHOPMAN)",
+      "publisher": "third_party",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s32",
+      "url": "https://developers.hubspot.com/changelog/legacy-private-app-creation-sunset",
+      "title": "Legacy Private App Creation Being Disabled",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s34",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/mcp-server-listing-requirements",
+      "title": "MCP server listing requirements",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s35",
+      "url": "https://developers.hubspot.com/blog/build-with-confidence-app-governance",
+      "title": "Build with Confidence: App Governance, Access, and Accountability at HubSpot",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s36",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/scopes",
+      "title": "Scopes",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    }
+  ],
+  "meta": {
+    "tier": "source_checked",
+    "generator": "curated",
+    "generatedAt": "2026-12-04",
+    "verifiedAt": "2026-12-04",
+    "model": null,
+    "durationMs": null,
+    "corrections": [
+      {
+        "was": "Sign up for a separate free HubSpot developer account to build and manage public apps.",
+        "now": "Legacy developer accounts were migrated into standard HubSpot accounts on 9 Mar 2026; any standard account (free or paid) has the Development section, with Super Admins or Developer seat users building apps there.",
+        "how": "Source check: HubSpot Account Types docs (s14)."
+      },
+      {
+        "was": "Create a public app in the developer account UI; it can be installed in any number of accounts before you list it.",
+        "now": "Legacy public and private apps can no longer be created; new apps are CLI projects, and marketplace-distribution apps are capped at 25 installs until the Marketplace listing is approved (private OAuth apps: 10 accounts).",
+        "how": "Source check: Legacy apps overview (s15) and the install-limits changelog (s1)."
+      },
+      {
+        "was": "Exchange and refresh tokens at /oauth/v1/token and store access tokens in a 512-character field.",
+        "now": "New listings and certifications must use the OAuth v3 date-based endpoints (e.g. /oauth/2026-03/token), and access tokens have no maximum size.",
+        "how": "Source check: May 2026 listing changelog (s4) and November 2026 rollup (s24)."
+      },
+      {
+        "was": "Any OAuth app with standard scopes can be listed, including AI assistants that act on CRM data.",
+        "now": "Apps where an AI decides which CRM actions to take must enforce user-level permissions (isUserLevel app or MCP auth app) to be listed; standard account-level OAuth tokens are not enough.",
+        "how": "Source check: Marketplace restrictions (s10) and November 2025 rollup (s18)."
+      }
+    ]
+  }
+}

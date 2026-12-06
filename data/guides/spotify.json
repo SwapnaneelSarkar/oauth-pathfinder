@@ -1,0 +1,1842 @@
+{
+  "slug": "spotify",
+  "name": "Spotify",
+  "domain": "spotify.com",
+  "category": "Media",
+  "summary": "Spotify's Web API uses standard OAuth (authorization code, PKCE, client credentials), and a personal agent can work the same day in development mode. The catch: the app owner must pay for Premium, and the app is limited to 5 allowlisted users, a reduced endpoint set and a shared quota. Since 15 May 2025, extended quota is only for registered organizations with about 250k monthly active users, so a public multi-user agent is effectively closed to independent builders.",
+  "oauth": {
+    "supported": true,
+    "flows": [
+      "Authorization code",
+      "Authorization code with PKCE",
+      "Client credentials (no user data)"
+    ],
+    "alternatives": [
+      "Spotify's own connector inside Claude (end users connect their account in Claude; not an API your agent can call)",
+      "Spotify Soloist local WebSocket API for playback control on a device you run (Premium needed to set it up)",
+      "Plain links to Spotify content (for example a playlist the user follows by hand) instead of API calls"
+    ],
+    "docsUrl": "https://developer.spotify.com/documentation/web-api/concepts/authorization",
+    "consoleUrl": "https://developer.spotify.com/dashboard",
+    "claimIds": [
+      "c36",
+      "c37",
+      "c51",
+      "c76",
+      "c82"
+    ]
+  },
+  "paths": [
+    {
+      "id": "p_dev",
+      "label": "Just you + 4 testers",
+      "useCase": "Personal agent that reads your listening data, controls playback or builds playlists for you and a few named people.",
+      "scopes": [
+        "user-read-playback-state",
+        "user-modify-playback-state",
+        "user-read-currently-playing",
+        "playlist-read-private",
+        "playlist-modify-private",
+        "user-top-read",
+        "user-library-read"
+      ],
+      "gate": "self_serve",
+      "verdict": "1–3 hours, no review, but the owner needs Premium and the app is capped at 5 allowlisted users and a reduced endpoint set.",
+      "firstConnection": {
+        "effortHours": {
+          "min": 1,
+          "max": 3
+        },
+        "waitDays": {
+          "min": 0,
+          "max": 0
+        },
+        "summary": "Create the app, set a 127.0.0.1 or HTTPS redirect URI, implement PKCE, and sign in as the owner. Nothing to wait for if the owner already has Premium.",
+        "claimIds": [
+          "c1",
+          "c2",
+          "c16",
+          "c38",
+          "c70"
+        ]
+      },
+      "production": {
+        "effortHours": {
+          "min": 0.5,
+          "max": 2
+        },
+        "waitDays": {
+          "min": 0,
+          "max": 2
+        },
+        "summary": "In this mode, 'production' means your 5 users. Add each person by email in Users Management and have them sign in. No review is possible beyond this without extended quota.",
+        "claimIds": [
+          "c3",
+          "c17",
+          "c18",
+          "c5",
+          "c6"
+        ]
+      },
+      "costUsd": {
+        "min": 0,
+        "max": 12.99
+      },
+      "costNote": "Spotify Premium on the app owner's account: $12.99/month for Premium Individual in the US, with $0 for the first 3 months if you have never had Premium. Prices vary by country. Allowlisted testers do not need Premium.",
+      "prerequisites": [
+        "Active Spotify Premium on the account that owns the app",
+        "Developer Dashboard login and acceptance of the Developer Terms",
+        "Spotify account email of each person you allowlist (max 5 users)",
+        "Redirect URI on HTTPS or http://127.0.0.1 (localhost is not accepted)",
+        "Use case is non-commercial"
+      ],
+      "startFirst": null,
+      "claimIds": [
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "c9",
+        "c52",
+        "c53"
+      ]
+    },
+    {
+      "id": "p_catalog",
+      "label": "Catalog lookups only",
+      "useCase": "Agent tool that searches tracks, albums and artists and fetches public metadata without touching anyone's account.",
+      "scopes": [],
+      "gate": "limited_until_review",
+      "verdict": "Under an hour to working calls and no user allowlist, but dev-mode quota, 10-result search pages and non-commercial terms cap real use.",
+      "firstConnection": {
+        "effortHours": {
+          "min": 0.5,
+          "max": 1.5
+        },
+        "waitDays": {
+          "min": 0,
+          "max": 0
+        },
+        "summary": "Create the app and swap the Client ID and secret for an app token on your server. You get only endpoints that need no user data, from the reduced development-mode set.",
+        "claimIds": [
+          "c37",
+          "c13",
+          "c15",
+          "c74"
+        ]
+      },
+      "production": {
+        "effortHours": {
+          "min": 8,
+          "max": 20
+        },
+        "waitDays": {
+          "min": 30,
+          "max": 180
+        },
+        "summary": "Commercial or high-volume use needs extended quota. That means the organizations-only partner application (250k MAU) and then a dashboard review, the same as the public path.",
+        "claimIds": [
+          "c19",
+          "c30",
+          "c20",
+          "c22",
+          "c72"
+        ]
+      },
+      "costUsd": {
+        "min": 0,
+        "max": 12.99
+      },
+      "costNote": "The owner still needs Spotify Premium (US $12.99/month after any trial) for a development-mode app to work, even when no user ever signs in.",
+      "prerequisites": [
+        "Active Spotify Premium on the account that owns the app",
+        "A server that can keep the Client Secret private",
+        "Use case is non-commercial while in development mode"
+      ],
+      "startFirst": null,
+      "claimIds": [
+        "c37",
+        "c16",
+        "c19",
+        "c13",
+        "c15",
+        "c5",
+        "c74"
+      ]
+    },
+    {
+      "id": "p_public",
+      "label": "Public app",
+      "useCase": "Multi-user agent product where anyone can connect their Spotify account.",
+      "scopes": [
+        "user-read-playback-state",
+        "user-modify-playback-state",
+        "user-read-currently-playing",
+        "playlist-read-private",
+        "playlist-modify-private",
+        "user-top-read",
+        "user-library-read"
+      ],
+      "gate": "closed",
+      "verdict": "Closed to individuals. Companies need 250k+ MAU, revenue proof and an approved partner application, then a dashboard review of up to six weeks.",
+      "firstConnection": {
+        "effortHours": {
+          "min": 1,
+          "max": 3
+        },
+        "waitDays": {
+          "min": 0,
+          "max": 0
+        },
+        "summary": "You can build and test in development mode the same day, but only with 5 allowlisted users. Spotify advises waiting for written approval before targeting more than 25 users.",
+        "claimIds": [
+          "c3",
+          "c58",
+          "c70"
+        ]
+      },
+      "production": {
+        "effortHours": {
+          "min": 8,
+          "max": 20
+        },
+        "waitDays": {
+          "min": 30,
+          "max": 180
+        },
+        "summary": "First get the partner application approved. It must come from a company email and show 250k MAU and 12 months of revenue. Then submit the 4-step quota extension questionnaire, which can take up to six weeks to review. There is no published timeline for the partner step.",
+        "claimIds": [
+          "c20",
+          "c21",
+          "c22",
+          "c23",
+          "c24",
+          "c26",
+          "c57",
+          "c59",
+          "c45",
+          "c72"
+        ]
+      },
+      "costUsd": {
+        "min": 0,
+        "max": 12.99
+      },
+      "costNote": "Spotify charges no review fee. The only verified cost is Premium for the development-mode app while you build (US $12.99/month after any trial). Getting to 250k MAU is the real cost.",
+      "prerequisites": [
+        "Legally registered business or organisation",
+        "Active, launched service with at least 250k monthly active users",
+        "Availability in key Spotify markets",
+        "App Store or analytics evidence of MAU (max 30 days old) and 12 months of revenue, as quoted from the form on the forum",
+        "Company email address to submit the partner form",
+        "Privacy policy shown to users before they sign up"
+      ],
+      "startFirst": "Before writing code, check the hard criteria: registered entity, launched service, 250k MAU and 12 months of revenue. If you can't meet them, design for development mode (5 users) or Spotify's own connectors instead.",
+      "claimIds": [
+        "c20",
+        "c22",
+        "c25",
+        "c27",
+        "c28",
+        "c57",
+        "c58",
+        "c59",
+        "c71"
+      ]
+    }
+  ],
+  "defaultPathId": "p_public",
+  "steps": [
+    {
+      "id": "st1",
+      "phase": "prepare",
+      "title": "Check the use case against Spotify's terms",
+      "detail": "Development mode is for non-commercial use and should not be the base for a business. The Developer Terms ban using Spotify Content to train an ML/AI model or 'otherwise ingesting' it into one, and Spotify Content explicitly includes metadata, playlists and user data. The Policy also bans analysing Spotify Content, for example to build listenership metrics or user profiles. An LLM agent that reads playlists or listening history needs a deliberate decision on the ingestion clause.",
+      "owner": "agent",
+      "ownerNote": "Agent reads the Developer Terms and Policy, maps the planned features against the AI-ingestion and analysis bans, and writes a one-page risk note. You decide whether to go ahead, and whether a lawyer should look at the ingestion clause.",
+      "effortHours": {
+        "min": 0.5,
+        "max": 1
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Developer Terms",
+          "url": "https://developer.spotify.com/terms"
+        },
+        {
+          "label": "Developer Policy",
+          "url": "https://developer.spotify.com/policy"
+        }
+      ],
+      "claimIds": [
+        "c5",
+        "c6",
+        "c40",
+        "c41",
+        "c46",
+        "c73"
+      ],
+      "paths": []
+    },
+    {
+      "id": "st2",
+      "phase": "prepare",
+      "title": "Make sure the owner account has Spotify Premium",
+      "detail": "Development-mode apps only work while the owner has an active Premium subscription. If it lapses, the app stops until you resubscribe. Users you allowlist for testing don't need Premium.",
+      "owner": "you",
+      "ownerNote": "You subscribe or confirm Premium on the Spotify account that will own the app. This needs your login and payment details, so the agent can't do it.",
+      "effortHours": {
+        "min": 0.1,
+        "max": 0.3
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Spotify Premium plans",
+          "url": "https://www.spotify.com/us/premium/"
+        }
+      ],
+      "claimIds": [
+        "c2",
+        "c16",
+        "c9",
+        "c52",
+        "c53"
+      ],
+      "paths": []
+    },
+    {
+      "id": "st3",
+      "phase": "register",
+      "title": "Create the app in the Developer Dashboard",
+      "detail": "Log in to the Developer Dashboard, accept the Developer Terms and click Create app. The app name and description appear on the consent screen. New apps start in Development Mode, with limits on users and request volume. Each developer account can have up to 25 apps, and they share one quota.",
+      "owner": "you",
+      "ownerNote": "You log in and tick the Developer Terms box, which is a legal agreement. The agent drafts the app name, description, website and redirect URIs for you to paste.",
+      "effortHours": {
+        "min": 0.2,
+        "max": 0.5
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Developer Dashboard",
+          "url": "https://developer.spotify.com/dashboard"
+        },
+        {
+          "label": "Apps guide",
+          "url": "https://developer.spotify.com/documentation/web-api/concepts/apps"
+        }
+      ],
+      "claimIds": [
+        "c50",
+        "c29"
+      ],
+      "paths": []
+    },
+    {
+      "id": "st4",
+      "phase": "configure",
+      "title": "Set redirect URIs, choose the OAuth flow and the minimum scopes",
+      "detail": "Use Authorization Code with PKCE when the client can't keep a secret, Authorization Code when a backend can, and Client Credentials only for public catalog data. Redirect URIs must use HTTPS, except loopback addresses such as http://127.0.0.1:PORT. localhost is rejected. Implicit grant, HTTP redirect URIs and localhost aliases stopped working on 27 November 2025. Request only the scopes the current feature needs. Users distrust apps that ask for many or sensitive scopes, and Spotify advises against asking for scopes for features you might add later. The streaming scope works only with the Web Playback SDK and needs a Premium user.",
+      "owner": "assist",
+      "ownerNote": "Agent picks the flow, writes the PKCE or code-flow handler and token storage, and generates the exact redirect URIs. You paste the URIs into the app's settings in the dashboard and store the Client Secret in your secret manager.",
+      "effortHours": {
+        "min": 0.3,
+        "max": 1
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Authorization flows",
+          "url": "https://developer.spotify.com/documentation/web-api/concepts/authorization"
+        },
+        {
+          "label": "Redirect URI rules",
+          "url": "https://developer.spotify.com/documentation/web-api/concepts/redirect_uri"
+        }
+      ],
+      "claimIds": [
+        "c36",
+        "c37",
+        "c38",
+        "c39",
+        "c79",
+        "c65",
+        "c66",
+        "c67"
+      ],
+      "paths": []
+    },
+    {
+      "id": "st5",
+      "phase": "configure",
+      "title": "Allowlist your users (max 5)",
+      "detail": "In the dashboard, open Settings, then Users Management, then Add new user, and enter each person's name and Spotify email. Someone who isn't on the list can still log in, but every API call with their token returns 403.",
+      "owner": "you",
+      "ownerNote": "You collect each person's Spotify account email and add them in the dashboard, which needs your login. The agent can draft the message asking users for their email.",
+      "effortHours": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 2
+      },
+      "links": [
+        {
+          "label": "Quota modes: adding users",
+          "url": "https://developer.spotify.com/documentation/web-api/concepts/quota-modes"
+        }
+      ],
+      "claimIds": [
+        "c3",
+        "c17",
+        "c18",
+        "c12"
+      ],
+      "paths": [
+        "p_dev",
+        "p_public"
+      ]
+    },
+    {
+      "id": "st6",
+      "phase": "test",
+      "title": "Build against the reduced development-mode endpoints",
+      "detail": "New development-mode apps lost the batch GETs (/tracks?ids=…), browse and new releases, artist top tracks, and other users' profiles and playlists. Playlist tracks moved to /playlists/{id}/items and only come back for playlists the user owns or collaborates on. Library writes use /me/library. Search returns at most 10 results per page. Fields such as popularity and the user's email are gone. Use account_id from GET /me to link accounts.",
+      "owner": "agent",
+      "ownerNote": "Agent generates the client from Spotify's OpenAPI spec, swaps in the new endpoints, paginates search and handles missing fields. AI-generated code from older training data is the usual source of 404s and missing data here. You don't need to do anything.",
+      "effortHours": {
+        "min": 0.5,
+        "max": 2
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "February 2026 migration guide",
+          "url": "https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide"
+        },
+        {
+          "label": "Building with AI (OpenAPI spec)",
+          "url": "https://developer.spotify.com/documentation/web-api/tutorials/building-with-ai"
+        }
+      ],
+      "claimIds": [
+        "c4",
+        "c13",
+        "c14",
+        "c15",
+        "c47",
+        "c68",
+        "c69",
+        "c48"
+      ],
+      "paths": []
+    },
+    {
+      "id": "st7",
+      "phase": "test",
+      "title": "Handle quota, rate limits and token expiry",
+      "detail": "A development-mode quota is shared by all apps on your developer account. Exceeding it returns 429 with reason QUOTA_EXCEEDED. The separate rate limit is measured over a rolling 30-second window and returns 429 with a Retry-After header. Access tokens last 1 hour. Refresh tokens last 6 months from the user's original sign-in, refreshing does not extend them, and an expired one returns invalid_grant. Client Credentials tokens are not affected by the refresh-token change.",
+      "owner": "agent",
+      "ownerNote": "Agent adds backoff that tells quota errors apart from rate-limit errors, stores the authorization timestamp per user, and sends the user back through sign-in on invalid_grant. You don't need to do anything.",
+      "effortHours": {
+        "min": 0.5,
+        "max": 1.5
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Rate limits",
+          "url": "https://developer.spotify.com/documentation/web-api/concepts/rate-limits"
+        },
+        {
+          "label": "Refreshing tokens",
+          "url": "https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens"
+        }
+      ],
+      "claimIds": [
+        "c19",
+        "c30",
+        "c31",
+        "c49",
+        "c32",
+        "c33",
+        "c34",
+        "c35",
+        "c77"
+      ],
+      "paths": []
+    },
+    {
+      "id": "st8",
+      "phase": "test",
+      "title": "First sign-in with each allowlisted user",
+      "detail": "Each allowlisted person opens your authorization URL, logs in to Spotify and approves the scopes. Check that API calls succeed for each of them.",
+      "owner": "assist",
+      "ownerNote": "Agent builds the authorization URL and a test script that calls GET /me and one feature endpoint. You and each user log in to Spotify and click Agree, since only the account holder can consent.",
+      "effortHours": {
+        "min": 0.1,
+        "max": 0.5
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 1
+      },
+      "links": [],
+      "claimIds": [
+        "c17",
+        "c78"
+      ],
+      "paths": [
+        "p_dev",
+        "p_public"
+      ]
+    },
+    {
+      "id": "st9",
+      "phase": "review",
+      "title": "Go/no-go on extended quota, then the partner application",
+      "detail": "Since 15 May 2025, only organizations can apply, from a company email, using the partner application form linked from the Quota modes page. The published criteria are: an established business entity, an active launched service, at least 250k MAU, availability in key Spotify markets, commercial viability and adherence to the terms. Forum posts that quote the form say it also asks for MAU data no more than 30 days old and proof of 12 months of revenue. The form needs a Google sign-in, so we could not read it directly.",
+      "owner": "assist",
+      "ownerNote": "Agent checks the criteria against your real numbers and stops you if any fail. If they pass, it drafts the use-case text and assembles the evidence. You sign in to Google and submit the form from your company email.",
+      "effortHours": {
+        "min": 3,
+        "max": 8
+      },
+      "waitDays": {
+        "min": 14,
+        "max": 90
+      },
+      "links": [
+        {
+          "label": "Quota modes (criteria and form link)",
+          "url": "https://developer.spotify.com/documentation/web-api/concepts/quota-modes"
+        },
+        {
+          "label": "Partner application form",
+          "url": "https://docs.google.com/forms/d/1O87xdPP1zWUDyHnduwbEFpcjA57JOaefCgBShKjAqlo"
+        }
+      ],
+      "claimIds": [
+        "c20",
+        "c21",
+        "c22",
+        "c27",
+        "c57",
+        "c59",
+        "c71",
+        "c72"
+      ],
+      "paths": [
+        "p_public",
+        "p_catalog"
+      ]
+    },
+    {
+      "id": "st10",
+      "phase": "review",
+      "title": "Submit the quota extension request in the dashboard",
+      "detail": "After the partner application is approved, open the app, then Settings, then Quota extension Request. Fill in the 4-step questionnaire and submit. Once 'Sent' shows, the review team tests the app and replies by email to the Spotify account's address, which can take up to six weeks. Spotify promises no processing time and no approval. An older moderator post says each resubmission after a rejection gets another 6-week review window.",
+      "owner": "assist",
+      "ownerNote": "Agent drafts the questionnaire answers and the screenshot list: consent screen, Spotify attribution on every screen with Spotify content, privacy policy and data deletion. You submit the request and watch the inbox of the Spotify account's email.",
+      "effortHours": {
+        "min": 2,
+        "max": 4
+      },
+      "waitDays": {
+        "min": 7,
+        "max": 42
+      },
+      "links": [
+        {
+          "label": "Developer Dashboard",
+          "url": "https://developer.spotify.com/dashboard"
+        }
+      ],
+      "claimIds": [
+        "c23",
+        "c24",
+        "c26",
+        "c45",
+        "c60",
+        "c43"
+      ],
+      "paths": [
+        "p_public",
+        "p_catalog"
+      ]
+    },
+    {
+      "id": "st11",
+      "phase": "maintain",
+      "title": "Keep access working",
+      "detail": "Watch the Web API changelog. Endpoint restrictions for development-mode apps created before 11 February 2026 were postponed, not cancelled. Users must sign in again every 6 months, and the owner's Premium has to stay active. With extended quota, use it only for the use case Spotify reviewed, and file a scope extension request before adding scopes. Spotify reviews apps from time to time and can suspend or revoke access.",
+      "owner": "assist",
+      "ownerNote": "Agent checks the changelog and blog monthly, tracks refresh-token ages and prompts re-auth before 6 months, and drafts any scope extension request. You keep Premium paid and submit scope extension requests.",
+      "effortHours": {
+        "min": 0.5,
+        "max": 2
+      },
+      "waitDays": {
+        "min": 0,
+        "max": 0
+      },
+      "links": [
+        {
+          "label": "Web API changelog (July 2026)",
+          "url": "https://developer.spotify.com/documentation/web-api/references/changes/july-2026"
+        },
+        {
+          "label": "Developer blog RSS",
+          "url": "https://developer.spotify.com/rss.xml"
+        }
+      ],
+      "claimIds": [
+        "c7",
+        "c32",
+        "c9",
+        "c42",
+        "c44",
+        "c81"
+      ],
+      "paths": []
+    }
+  ],
+  "limits": [
+    {
+      "title": "5 authorized users per app, allowlisted by email",
+      "detail": "Each user must be added by name and Spotify email before they can use the app. Anyone else can log in, but their API calls return 403. Apps created before the change keep any extra users they already had.",
+      "claimIds": [
+        "c3",
+        "c17",
+        "c18",
+        "c12"
+      ],
+      "paths": [
+        "p_dev",
+        "p_public"
+      ]
+    },
+    {
+      "title": "Owner must keep Spotify Premium",
+      "detail": "Development-mode apps stop working when the owner's Premium lapses and start again on resubscription. Allowlisted testers can use free accounts.",
+      "claimIds": [
+        "c2",
+        "c16",
+        "c9",
+        "c53"
+      ],
+      "paths": []
+    },
+    {
+      "title": "Reduced endpoint set and trimmed fields",
+      "detail": "New development-mode apps get no batch GETs, no browse, new releases or artist top tracks, no other users' profiles or playlists, search pages of at most 10 results, and playlist contents only for playlists the user owns or collaborates on. Fields such as popularity, the user's email, country and product are removed. These endpoint changes are postponed for apps created before 11 February 2026. Extended-quota apps are unaffected.",
+      "claimIds": [
+        "c4",
+        "c13",
+        "c14",
+        "c15",
+        "c69",
+        "c7",
+        "c10"
+      ],
+      "paths": []
+    },
+    {
+      "title": "Quota shared across your whole developer account",
+      "detail": "Since July 2026 you can have up to 25 Client IDs, but all development-mode apps on the account draw from one quota. Exceeding it returns 429 with reason QUOTA_EXCEEDED. Spotify does not publish the bucket sizes.",
+      "claimIds": [
+        "c19",
+        "c29",
+        "c30",
+        "c31"
+      ],
+      "paths": []
+    },
+    {
+      "title": "Rate limit over a rolling 30-second window",
+      "detail": "The rate limit is separate from the quota and is lower in development mode than in extended quota mode. Back off using the Retry-After header.",
+      "claimIds": [
+        "c49"
+      ],
+      "paths": []
+    },
+    {
+      "title": "1-hour access tokens, 6-month refresh tokens",
+      "detail": "Refresh tokens expire 6 months after the user's original authorization, whatever refreshes happen in between. Then the user must sign in again. Client Credentials tokens are not affected.",
+      "claimIds": [
+        "c32",
+        "c33",
+        "c34",
+        "c35",
+        "c77"
+      ],
+      "paths": [
+        "p_dev",
+        "p_public"
+      ]
+    },
+    {
+      "title": "Non-commercial use only in development mode",
+      "detail": "Spotify positions development mode for learning and personal projects by individual developers, not as a base for a business.",
+      "claimIds": [
+        "c5",
+        "c6"
+      ],
+      "paths": []
+    }
+  ],
+  "customerGates": [
+    {
+      "title": "No admin layer: each Spotify user consents for themselves",
+      "detail": "Spotify is a consumer service. The account holder approves the scopes on the consent screen, and no organization admin sits in between. In development mode, you as the developer control who gets in through the allowlist.",
+      "claimIds": [
+        "c78",
+        "c17"
+      ],
+      "paths": []
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "A user signs in fine, but every API call returns 403.",
+      "cause": "They aren't on the app's allowlist, or the app already has its 5 authorized users.",
+      "fix": "Add them under Settings, then Users Management, using the email on their Spotify account. If the 5 slots are full, remove someone first. More users need extended quota.",
+      "claimIds": [
+        "c18",
+        "c17",
+        "c3"
+      ]
+    },
+    {
+      "symptom": "The app suddenly stops working for everyone.",
+      "cause": "The owner's Spotify Premium subscription lapsed.",
+      "fix": "Resubscribe on the owner account. The app resumes once Premium is active again.",
+      "claimIds": [
+        "c9",
+        "c16"
+      ]
+    },
+    {
+      "symptom": "Agent-written code gets errors or missing data, such as empty playlist tracks or no popularity or email fields.",
+      "cause": "It calls endpoints or expects fields that new development-mode apps lost in February 2026. AI models trained on older docs often do this.",
+      "fix": "Generate the client from Spotify's OpenAPI spec. Use /playlists/{id}/items, /me/library and single-item GETs, paginate search at 10, and use account_id instead of email.",
+      "claimIds": [
+        "c47",
+        "c15",
+        "c14",
+        "c13",
+        "c69",
+        "c68"
+      ]
+    },
+    {
+      "symptom": "Spotify rejects the redirect URI, for example http://localhost:3000/callback, or an old implicit-grant login no longer works.",
+      "cause": "HTTP redirect URIs (except loopback IPs), localhost aliases and implicit grant were removed for all apps on 27 November 2025. New apps had these rules from 9 April 2025.",
+      "fix": "Use http://127.0.0.1:PORT for local development and HTTPS everywhere else, and switch to Authorization Code with PKCE.",
+      "claimIds": [
+        "c38",
+        "c39",
+        "c79"
+      ]
+    },
+    {
+      "symptom": "A quota extension request is rejected, or never answered.",
+      "cause": "The applicant is an individual or below the bar (no registered entity or under 250k MAU), or the app fails Spotify's review. Spotify says over 95% of applications miss basic security, privacy or licensing standards. Forum users report rejections over missing Spotify logos and links or screenshots, and a one-line 'The app doesn't work'.",
+      "fix": "Check the criteria before applying. If you can't meet them, stay in development mode or rely on Spotify's own connectors. If you can, submit complete screenshots showing Spotify attribution, a privacy policy and a working demo, because each resubmission restarts the review wait.",
+      "claimIds": [
+        "c20",
+        "c22",
+        "c28",
+        "c56",
+        "c55",
+        "c61",
+        "c60",
+        "c54"
+      ]
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "h1",
+      "kind": "checklist",
+      "title": "Development-mode setup checklist",
+      "content": "Spotify dev-mode setup for {{APP_NAME}}\n\nYOU (about 20 minutes)\n[ ] The owner Spotify account ({{OWNER_SPOTIFY_EMAIL}}) has active Premium. Testers don't need Premium. If Premium lapses, the app stops until you resubscribe.\n[ ] Log in at https://developer.spotify.com/dashboard and accept the Developer Terms.\n[ ] Create app. Name: {{APP_NAME}}. Description: {{ONE_LINE_DESCRIPTION}}. Both appear on the consent screen. Website: {{WEBSITE_URL}}.\n[ ] Redirect URIs: {{HTTPS_CALLBACK_URL}} and, for local dev, http://127.0.0.1:{{PORT}}/callback. Do not use http://localhost.\n[ ] Put the Client ID in {{SECRET_STORE}}. Keep the Client Secret server-side only (PKCE clients don't need it).\n[ ] Settings > Users Management > Add new user, up to 5 people (name + Spotify account email): {{USER_EMAILS}}\n[ ] Each user signs in once at {{AUTH_START_URL}} and clicks Agree.\n\nAGENT (about 1-3 hours)\n[ ] Authorization Code with PKCE, or Authorization Code if there's a backend. Client Credentials only for catalog lookups.\n[ ] Request only these scopes: {{SCOPES}}\n[ ] Generate the client from https://developer.spotify.com/reference/web-api/open-api-schema.yaml. Use /playlists/{id}/items, /me/library and single-item GETs. Search limit is 10 or less, so paginate.\n[ ] 429 with reason QUOTA_EXCEEDED: pause calls for the whole developer account. Any other 429: wait Retry-After seconds.\n[ ] invalid_grant on refresh: delete the stored tokens and send the user through sign-in again.\n[ ] Store each user's authorization time and prompt re-auth before 6 months.\n[ ] Link users by account_id from GET /me, not email (new dev-mode apps no longer get email).\n[ ] Don't cache Spotify content beyond immediate use, always attribute it to Spotify, and don't train models on it."
+    },
+    {
+      "id": "h2",
+      "kind": "scope_justification",
+      "title": "Minimal scopes per agent feature, plus a pre-consent explainer",
+      "content": "Map each feature to the fewest scopes. Add more later by asking the user to re-authorize, not up front.\n\n- What's playing / control playback: user-read-playback-state, user-modify-playback-state, user-read-currently-playing\n- Read my playlists: playlist-read-private (+ playlist-read-collaborative if you need collaborative ones)\n- Build a playlist for me: playlist-modify-private (add playlist-modify-public only if you create public playlists)\n- Use my taste: user-top-read, user-read-recently-played\n- Read / save my library: user-library-read / user-library-modify\n- Catalog search only: no scopes (Client Credentials)\n- Avoid unless essential: user-read-email (new dev-mode apps don't get the email field anyway), streaming (Web Playback SDK only, Premium users only)\n\nShow this before redirecting to Spotify:\n\"{{APP_NAME}} will ask Spotify for permission to {{PLAIN_LANGUAGE_PERMISSIONS}}. We use this only to {{PURPOSE}}. We don't use your Spotify data to train AI models, we don't analyse it to build profiles, and we don't share it with advertisers. You can disconnect at any time in {{APP_NAME}} settings ({{DISCONNECT_URL}}) and delete everything we hold with one click at {{DELETE_URL}}. Privacy policy: {{PRIVACY_POLICY_URL}}.\""
+    },
+    {
+      "id": "h3",
+      "kind": "checklist",
+      "title": "Extended quota go/no-go and partner application draft",
+      "content": "STEP 0 - Go/no-go. Apply only if ALL of these are true:\n[ ] Legally registered business: {{LEGAL_ENTITY_NAME}}, {{REGISTRATION_NUMBER}}, {{COUNTRY}}\n[ ] Live, launched service: {{PRODUCT_URL}}\n[ ] At least 250,000 monthly active users, with an App Store/analytics export no older than 30 days\n[ ] Proof of revenue for the last 12 months from App Store/analytics\n[ ] Available in key Spotify markets. Top 3 priority markets: {{MARKET_1}}, {{MARKET_2}}, {{MARKET_3}}\n[ ] Submitter uses a company email at {{COMPANY_DOMAIN}}\n[ ] Legal sign-off on how your AI model handles Spotify data. The Developer Terms ban 'otherwise ingesting Spotify Content into a machine learning or AI model', and Spotify Content includes metadata, playlists and user data.\nIf any box is unchecked, stop. Stay in development mode (5 users) or point users to Spotify's own integrations.\n\nSTEP 1 - Partner application (a human submits it; needs Google sign-in)\nUse case draft: \"{{APP_NAME}} is {{ONE_SENTENCE_PRODUCT}}, used by {{MAU}} monthly active users in {{MARKETS}}. With the listener's permission it {{WHAT_IT_DOES_WITH_SPOTIFY}}, and every recommendation opens in Spotify to play, which helps {{ARTIST_DISCOVERY_ANGLE}}. Spotify content is shown with Spotify attribution and links back to Spotify, is not cached beyond immediate use, is not used to train models, is not analysed for metrics or profiles, and is never shared with ad networks. Data flow through our AI model: {{DATA_FLOW_DESCRIPTION}}.\"\n\nSTEP 2 - After partner approval: Dashboard > {{APP_NAME}} > Settings > Quota extension Request > 4-step questionnaire > Submit.\nScreenshots to attach: consent screen with scopes, every screen that shows Spotify content with logo and attribution, the privacy policy link shown before sign-up, the one-click data deletion button, and a short screen recording of the main flow working.\nExpect up to six weeks. The reply goes to the email on the Spotify account that owns the app. A rejection plus resubmission adds another review cycle."
+    }
+  ],
+  "recentChanges": [
+    {
+      "date": "2025-04-09",
+      "summary": "New apps get stricter redirect URI validation: HTTPS only, except loopback IPs, and no localhost.",
+      "claimIds": [
+        "c79"
+      ]
+    },
+    {
+      "date": "2025-05-15",
+      "summary": "Extended quota limited to organizations with established, scalable use cases (250k MAU and other criteria), applying through a partner form. New Developer Terms and Policy ban using Spotify Content to train or otherwise feed ML/AI models.",
+      "claimIds": [
+        "c27",
+        "c20",
+        "c22",
+        "c40",
+        "c80"
+      ]
+    },
+    {
+      "date": "2025-11-27",
+      "summary": "Implicit grant, HTTP redirect URIs and localhost aliases stop working for all existing apps.",
+      "claimIds": [
+        "c39"
+      ]
+    },
+    {
+      "date": "2025-12",
+      "summary": "New app creation put on hold in the Developer Dashboard from late December until 11 February 2026 (forum reports).",
+      "claimIds": [
+        "c62",
+        "c63"
+      ]
+    },
+    {
+      "date": "2026-02-11",
+      "summary": "New development-mode apps require Premium on the owner account and are limited to one Client ID per developer, 5 authorized users and a reduced endpoint set.",
+      "claimIds": [
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c8"
+      ]
+    },
+    {
+      "date": "2026-03-09",
+      "summary": "The Premium requirement, 5-user cap and Client ID limit applied to existing development-mode apps. Endpoint restrictions for existing apps were postponed with no new date.",
+      "claimIds": [
+        "c7",
+        "c12"
+      ]
+    },
+    {
+      "date": "2026-04-23",
+      "summary": "Spotify launches its own connector inside Claude for Free and Premium listeners, separate from the developer API.",
+      "claimIds": [
+        "c51"
+      ]
+    },
+    {
+      "date": "2026-05",
+      "summary": "account_id added to GET /me as the stable identifier for linking accounts.",
+      "claimIds": [
+        "c68"
+      ]
+    },
+    {
+      "date": "2026-06-18",
+      "summary": "Refresh tokens expire 6 months after user authorization, immediately for new apps and from 20 July 2026 for existing apps.",
+      "claimIds": [
+        "c32",
+        "c33"
+      ]
+    },
+    {
+      "date": "2026-07-23",
+      "summary": "Client ID limit raised from 1 to 25 per developer. Development-mode quota is now counted per developer account, and quota errors return reason QUOTA_EXCEEDED.",
+      "claimIds": [
+        "c29",
+        "c30",
+        "c31",
+        "c11"
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "name": "Authorize endpoint with a made-up client ID",
+      "target": "https://accounts.spotify.com/authorize?client_id=pathfinder-probe&response_type=code&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback",
+      "ok": true,
+      "observation": "HTTP 303 · Sends you to sign in first; the app ID is only checked after sign-in",
+      "ranAt": "2026-12-04T17:23:09.849Z"
+    },
+    {
+      "name": "Developer dashboard (console)",
+      "target": "https://developer.spotify.com/dashboard",
+      "ok": true,
+      "observation": "HTTP 200 · Public page loads; creating an app needs sign-in",
+      "ranAt": "2026-12-04T17:23:10.106Z"
+    }
+  ],
+  "attempts": [],
+  "uncertainties": [
+    {
+      "question": "Will the postponed endpoint restrictions be applied to development-mode apps created before 11 February 2026, and when?",
+      "why": "The blog update of 9 March 2026 and the forum thread say only that revised timelines will follow. No later notice was found in the blog feed or changelogs up to July 2026."
+    },
+    {
+      "question": "How large is the development-mode quota?",
+      "why": "Spotify says endpoints are grouped into quota buckets whose groupings and limits are subject to change. No numbers are published."
+    },
+    {
+      "question": "How long do the partner application and the extended quota review really take since May 2025?",
+      "why": "The only official figure is 'up to six weeks' for the dashboard review after partner approval, and Spotify promises no processing time. Forum reports are mostly from before the 2025 criteria and describe months. We found no reliable post-2025 approval timelines."
+    },
+    {
+      "question": "What exactly does the partner application form ask for?",
+      "why": "The Google Form requires a Google sign-in, so we could not read it. The MAU-evidence, market-share and 12-month revenue details come from a forum post quoting it."
+    },
+    {
+      "question": "Does passing Spotify metadata or user data to an LLM at inference time count as 'ingesting Spotify Content into a machine learning or AI model'?",
+      "why": "The Developer Terms ban it without defining 'ingesting'. Spotify's Building with AI page mentions only training, and Spotify runs its own Claude integration. The terms don't resolve it for third-party agents."
+    },
+    {
+      "question": "Is there any route for small organizations or special cases below 250k MAU?",
+      "why": "Forum requests for manual or tiered review, for example legacy hardware integrations, had no visible answer from Spotify."
+    }
+  ],
+  "checklist": [
+    {
+      "question": "Does it support OAuth for third-party apps, and with which flows?",
+      "status": "answered"
+    },
+    {
+      "question": "Where do you register an app, and what account do you need?",
+      "status": "answered"
+    },
+    {
+      "question": "What works before any review (user caps, install caps, token expiry, rate limits)?",
+      "status": "answered"
+    },
+    {
+      "question": "What review or verification exists, what triggers it, what does it need, and how long does it take?",
+      "status": "partial"
+    },
+    {
+      "question": "Which scopes are sensitive for common agent use cases?",
+      "status": "partial"
+    },
+    {
+      "question": "What changed in the last 18 months?",
+      "status": "answered"
+    },
+    {
+      "question": "What gets apps rejected, and how do you fix it?",
+      "status": "partial"
+    },
+    {
+      "question": "What does the customer's admin control (admin consent, app allowlisting)?",
+      "status": "answered"
+    },
+    {
+      "question": "What ongoing obligations exist (re-verification, re-review on scope changes)?",
+      "status": "answered"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "From 11 February 2026, all newly created Development Mode Client IDs get the new, stricter Development Mode restrictions by default.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "all newly created Development Mode Client IDs will be created under the updated Development Mode rules and will have the following restrictions applied by default",
+      "check": "quote_found"
+    },
+    {
+      "id": "c2",
+      "text": "Development Mode requires a Spotify Premium account.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "Development Mode use will require a Spotify Premium account",
+      "check": "quote_found"
+    },
+    {
+      "id": "c3",
+      "text": "Each Client ID is limited to five authorized users.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "Each Client ID will be limited to up to five authorized users",
+      "check": "quote_found"
+    },
+    {
+      "id": "c4",
+      "text": "Development Mode apps get a smaller set of supported endpoints.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "API access will be limited to a smaller set of supported endpoints",
+      "check": "quote_found"
+    },
+    {
+      "id": "c5",
+      "text": "Development Mode is meant for learning, experimentation and non-commercial personal projects by individual developers.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "Development Mode will be reduced in scope while continuing to support learning, experimentation, and personal projects for non-commercial use by individual developers",
+      "check": "quote_found"
+    },
+    {
+      "id": "c6",
+      "text": "Spotify says Development Mode should not be the foundation for building or scaling a business.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "It is intentionally limited and should not be relied on as a foundation for building or scaling a business on Spotify.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c7",
+      "text": "On 9 March 2026, Spotify postponed endpoint access changes for existing integrations. The Premium requirement, user cap and Client ID limit applied to existing apps as planned.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "we have decided to postpone endpoint access changes for existing integrations. The Spotify Premium requirement, the authorized user cap and one Client ID per developer limit will take effect as planned for existing Development Mode integrations.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c8",
+      "text": "Spotify cites automation and AI as the reason for tightening developer access.",
+      "level": "official",
+      "sourceId": "s1",
+      "quote": "advances in automation and AI have fundamentally altered the usage patterns and risk profile of developer access",
+      "check": "quote_found"
+    },
+    {
+      "id": "c9",
+      "text": "If the owner's Premium lapses, the development-mode app stops working until the owner resubscribes.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "If the owner's Premium subscription lapses, the app will stop working. It will resume functioning once the owner resubscribes.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c10",
+      "text": "Extended quota mode apps are not affected by the February 2026 changes.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "Apps in extended quota mode are not affected by any of the changes described in this guide",
+      "check": "quote_found"
+    },
+    {
+      "id": "c11",
+      "text": "The migration guide notes that the Client IDs per developer limit rose to 25 in July 2026.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "As of July 2026, the Client IDs per developer limit has been increased to 25.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c12",
+      "text": "Existing apps keep the extra Client IDs and users they already had (grandfathered).",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "If you already have multiple Client IDs or more than 5 users, you will retain them.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c13",
+      "text": "Search now returns at most 10 results per request, so apps must paginate with offset.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "If your app relies on fetching more than 10 results per search request, you will need to paginate through results using the offset parameter.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c14",
+      "text": "Playlist contents are returned only for playlists the user owns or collaborates on.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "only returned for playlists the user owns or collaborates on. For other playlists, only metadata is returned and the items field will be absent from the response.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c15",
+      "text": "Batch fetch endpoints were removed. Items must be fetched one by one.",
+      "level": "official",
+      "sourceId": "s2",
+      "quote": "The following batch endpoints are no longer available. Fetch items individually instead.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c16",
+      "text": "The app owner must have Premium for development-mode apps to function.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "The app owner must have a Spotify Premium account for apps in development mode to function.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c17",
+      "text": "Up to 5 users can use a development-mode app, and each must be added to the allowlist first.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Up to 5 authenticated Spotify users can use an app that is in development mode ... Each Spotify user who installs your app will need to be added to your app's allowlist before they can use it.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c18",
+      "text": "Users who aren't allowlisted may be able to log in, but their API calls return 403.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Users may be able to log into a development mode app without having been allowlisted by the developer. However, API requests with an access token associated to that user and app will receive a 403 status code error.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c19",
+      "text": "Development-mode requests are limited by a quota per developer account, separate from rate limits.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Spotify's Web API has a quota system that limits the number of requests made through development mode apps that belong to a single developer account.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c20",
+      "text": "Since 15 May 2025, extended quota applications are accepted only from organizations, not individuals.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "as of May 15th 2025, Spotify only accepts applications from organizations (not individuals).",
+      "check": "quote_found"
+    },
+    {
+      "id": "c21",
+      "text": "The application must be sent from a company email using Spotify's form.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Application must be sent through a company email by using",
+      "check": "quote_found"
+    },
+    {
+      "id": "c22",
+      "text": "Implementation requirements include a registered business, a launched service, at least 250k MAU and availability in key Spotify markets.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Established Business Entity (legally registered business or organisation) Operating an active, and Launched Service Maintaining a minimum of active users (at least 250k MAUs) Being available in key Spotify markets",
+      "check": "quote_found"
+    },
+    {
+      "id": "c23",
+      "text": "Only after the partner application is approved can you ask to move the app into extended quota mode, where it is checked against the Developer Policy.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "If your Partner Application form is approved, you can ask Spotify to move your app from development mode into extended quota mode.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c24",
+      "text": "The review team tests the app and replies by email. Review can take up to six weeks.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "test out your app and send you feedback by email, to the email address associated with your Spotify account. This review process can take up to six weeks.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c25",
+      "text": "Extended quota apps have no user cap and no allowlist.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Apps in this category can be installed by an unlimited number of users and the allowlist in development mode no longer applies.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c26",
+      "text": "The dashboard quota extension request is a 4-step questionnaire.",
+      "level": "official",
+      "sourceId": "s3",
+      "quote": "Tell us about your app by filling out the provided questionnaire (4 steps)",
+      "check": "quote_found"
+    },
+    {
+      "id": "c27",
+      "text": "From 15 May 2025, extended access is reserved for established, scalable, impactful use cases that promote artist and creator discovery.",
+      "level": "official",
+      "sourceId": "s4",
+      "quote": "Starting May 15, 2025, extended Web API access will be reserved for apps with established, scalable, and impactful use cases that help drive our platform strategy forward and promote artists and creator discovery.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c28",
+      "text": "Spotify says over 95% of extended access applications fail basic security, privacy and licensing standards.",
+      "level": "official",
+      "sourceId": "s4",
+      "quote": "over 95% of the applications we receive for extended Web API access fall short of basic security, privacy, and licensing standards.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c29",
+      "text": "Since July 2026, developers can create up to 25 apps per account (up from 1).",
+      "level": "official",
+      "sourceId": "s5",
+      "quote": "Developers can now create up to 25 apps per account.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c30",
+      "text": "Development-mode quotas are counted per developer account, so all of an account's Client IDs share one quota.",
+      "level": "official",
+      "sourceId": "s5",
+      "quote": "API quotas for development mode are now counted per developer account rather than per Client ID. If you have multiple Client IDs in development mode, they will share the same quota buckets.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c31",
+      "text": "A quota overrun returns 429 with a structured JSON body (reason QUOTA_EXCEEDED), which tells it apart from a rate limit.",
+      "level": "official",
+      "sourceId": "s6",
+      "quote": "When your quota is exceeded, the 429 Too Many Requests response now returns a structured JSON body with a",
+      "check": "quote_found"
+    },
+    {
+      "id": "c32",
+      "text": "Refresh tokens now last 6 months from the user's original authorization. Refreshing does not extend them.",
+      "level": "official",
+      "sourceId": "s7",
+      "quote": "Refreshing an access token does not reset or extend the refresh token's 6-month lifetime. The lifetime is measured from the moment of the user's original authorization.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c33",
+      "text": "When a refresh token expires, the app must discard it and send the user through authorization again.",
+      "level": "official",
+      "sourceId": "s7",
+      "quote": "Your app must handle this case by discarding the token and sending the user through the authorization code flow to obtain a new one.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c34",
+      "text": "Refresh tokens for Developer Dashboard apps have a 6-month lifetime.",
+      "level": "official",
+      "sourceId": "s8",
+      "quote": "Refresh tokens issued to apps registered in the Developer Dashboard have a lifetime of 6 months.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c35",
+      "text": "Access tokens expire after 1 hour.",
+      "level": "official",
+      "sourceId": "s8",
+      "quote": "is the lifetime of the access token, not the refresh token. Access tokens continue to expire after 1 hour.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c36",
+      "text": "Spotify supports three OAuth flows: authorization code, authorization code with PKCE, and client credentials.",
+      "level": "official",
+      "sourceId": "s9",
+      "quote": "Spotify implements the following ones: Authorization code Authorization code with PKCE extension Client credentials",
+      "check": "quote_found"
+    },
+    {
+      "id": "c37",
+      "text": "Client credentials has no user authorization and can only reach endpoints that don't need user information.",
+      "level": "official",
+      "sourceId": "s9",
+      "quote": "This flow does not include user authorization, so only endpoints that do not request user information (e.g. user profile data) can be accessed.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c38",
+      "text": "Loopback redirect URIs must use an explicit IP such as http://127.0.0.1:PORT. localhost is not allowed.",
+      "level": "official",
+      "sourceId": "s10",
+      "quote": "If you are using a loopback address, use the explicit IPv4 or IPv6, like http://127.0.0.1:PORT or http://[::1]:PORT as your redirect URI. localhost is not allowed as redirect URI.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c39",
+      "text": "Spotify ended support for implicit grant, HTTP redirect URIs and localhost aliases, with 27 November 2025 as the cutoff for existing apps.",
+      "level": "official",
+      "sourceId": "s16",
+      "quote": "Spotify will end support for the implicit grant flow, HTTP redirect URIs, and localhost aliases in their OAuth system.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c40",
+      "text": "The Developer Terms ban using Spotify Content to train an ML/AI model or otherwise ingesting it into one.",
+      "level": "official",
+      "sourceId": "s11",
+      "quote": "using the Spotify Platform or any Spotify Content to train a machine learning or AI model or otherwise ingesting Spotify Content into a machine learning or AI model",
+      "check": "quote_found"
+    },
+    {
+      "id": "c41",
+      "text": "Spotify Content includes metadata, playlists and user data, not just audio.",
+      "level": "official",
+      "sourceId": "s11",
+      "quote": "This may include, among other things, sound recordings, short-form videos, cover art, musical works, podcasts, artist biographies, song lyrics, metadata, playlists, and user data including Spotify Personal Data.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c42",
+      "text": "Additional quota may only be used for the use case Spotify reviewed.",
+      "level": "official",
+      "sourceId": "s11",
+      "quote": "If Spotify grants an additional quota, you must use the additional quota granted only for the use case that Spotify reviewed.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c43",
+      "text": "Apps must show a privacy policy to users before install or sign-up.",
+      "level": "official",
+      "sourceId": "s11",
+      "quote": "You must display a privacy policy to end users before they install or signup to your SDA.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c44",
+      "text": "New scopes after approval need a scope extension request.",
+      "level": "official",
+      "sourceId": "s12",
+      "quote": "If you need to request additional scopes, you can notify Spotify by submitting a scope extension request.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c45",
+      "text": "Spotify makes no guarantee on processing time or approval for extended access.",
+      "level": "official",
+      "sourceId": "s12",
+      "quote": "Spotify makes no guarantees or promises on processing times, or that such extended access request will be approved.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c46",
+      "text": "The Developer Policy bans analysing Spotify Content, for example to build listenership metrics or user profiles.",
+      "level": "official",
+      "sourceId": "s12",
+      "quote": "Do not analyze the Spotify Content or the Spotify Service for any purpose, including without limitation, creating new or derived listenership metrics, benchmarking, functionality, usage statistics, user metrics, or building profiles of users",
+      "check": "quote_found"
+    },
+    {
+      "id": "c47",
+      "text": "Spotify warns that AI-generated code may use deprecated endpoints from older training data.",
+      "level": "official",
+      "sourceId": "s13",
+      "quote": "Are the endpoints current? AI models trained on older data may use deprecated endpoints.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c48",
+      "text": "Spotify's AI coding guidance says not to cache content beyond immediate use, to always attribute Spotify, and not to train models on Spotify data.",
+      "level": "official",
+      "sourceId": "s13",
+      "quote": "do not cache Spotify content beyond what is needed for immediate use, always attribute content to Spotify, and do not use the API to train machine learning models on Spotify data.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c49",
+      "text": "The rate limit is measured over a rolling 30-second window and differs between development mode and extended quota mode.",
+      "level": "official",
+      "sourceId": "s14",
+      "quote": "Spotify's API rate limit is calculated based on the number of calls that your app makes to Spotify in a rolling 30 second window. ... The limit varies depending on whether your app is in development mode or extended quota mode.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c50",
+      "text": "New apps start in Development Mode, with limits on users and API request volume.",
+      "level": "official",
+      "sourceId": "s15",
+      "quote": "By default, your app will be in Development Mode with limits on the number of users who can install it, and the number of API requests it can make.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c51",
+      "text": "Spotify runs its own integration inside Claude, available globally to Free, Pro and Max Claude users.",
+      "level": "official",
+      "sourceId": "s17",
+      "quote": "Spotify in Claude is available now globally, for Free, Pro, and Max Claude users on web, mobile (iOS and Android), and desktop.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c52",
+      "text": "US Premium Individual costs $12.99/month, with $0 for the first 3 months for people who never had Premium (offer page as of Dec 2026).",
+      "level": "official",
+      "sourceId": "s18",
+      "quote": "$0 for 3 months, then $12.99 per month after. Offer only available if you haven't tried Premium before",
+      "check": "quote_found"
+    },
+    {
+      "id": "c53",
+      "text": "A community moderator confirmed that only the owner account needs Premium. Allowlisted testers don't.",
+      "level": "community",
+      "sourceId": "s19",
+      "quote": "We can confirm that only the main account needs to be on Premium, the authorized accounts used for testing do not need to have a subscription.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c54",
+      "text": "Developers on the forum complain of long approval waits and rejections that are reversed on re-application.",
+      "level": "community",
+      "sourceId": "s19",
+      "quote": "unexplainably long waiting times for approval ... unexplainable approval rejections that are silently reversed on re-application",
+      "check": "quote_found"
+    },
+    {
+      "id": "c55",
+      "text": "One developer reports a rejection that said only 'The app doesn't work', and having to reapply and wait about 3 more months.",
+      "level": "community",
+      "sourceId": "s20",
+      "quote": "One of them literally just said \"The app doesn't work\" ... the only option is to apply again and wait for 3 more months.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c56",
+      "text": "One developer reports being rejected twice for allegedly missing Spotify logos and links that were present.",
+      "level": "community",
+      "sourceId": "s20",
+      "quote": "adding even more Spotify logos and links to my app ... after twice being reject for allegedly not having these",
+      "check": "quote_found"
+    },
+    {
+      "id": "c57",
+      "text": "According to a forum post quoting the partner form, applicants must show proof of revenue for the last 12 months.",
+      "level": "community",
+      "sourceId": "s21",
+      "quote": "You must be able to provide proof of revenue from the last 12 months from App Store/Analytics tool",
+      "check": "quote_found"
+    },
+    {
+      "id": "c58",
+      "text": "According to a forum post quoting the partner form, Spotify advises not building for more than 25 users until it has agreed in writing.",
+      "level": "community",
+      "sourceId": "s21",
+      "quote": "We strongly advise that you start integrating the Web API into an application intended for an audience of more than 25 authenticated Spotify users only after Spotify has agreed to this application in writing.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c59",
+      "text": "According to a forum post quoting the partner form, the 250k MAU must be backed by App Store or analytics data at most 30 days old.",
+      "level": "community",
+      "sourceId": "s21",
+      "quote": "Your application must have a minimum of 250,000 Monthly Active Users. You must be able to upload data from the App Store/Analytics tool (max 30 days old).",
+      "check": "quote_found"
+    },
+    {
+      "id": "c60",
+      "text": "An older pinned moderator post says each resubmission after a rejection gets another 6-week review window.",
+      "level": "community",
+      "sourceId": "s22",
+      "quote": "If your request is rejected and needs to be resubmitted, an SLA of another 6 weeks will be applied after resubmission.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c61",
+      "text": "A developer reports repeated rejections citing the thumbnail rules or missing detailed screenshots.",
+      "level": "community",
+      "sourceId": "s22",
+      "quote": "it is always rejected because it \"violates thumbnail regulation\" or \"does not have detailed screenshots\"",
+      "check": "quote_found"
+    },
+    {
+      "id": "c62",
+      "text": "Spotify staff said on the forum that new integrations were on hold, the hold that ran from late 2025 into February 2026.",
+      "level": "community",
+      "sourceId": "s23",
+      "quote": "new integrations are currently on hold while we make updates to improve reliability and performance",
+      "check": "quote_found"
+    },
+    {
+      "id": "c63",
+      "text": "A community helper said app creation would reopen on Wednesday, 11 February 2026.",
+      "level": "community",
+      "sourceId": "s19",
+      "quote": "You will be able to create an app on Wednesday, 11 February again.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c65",
+      "text": "The streaming scope works only with the Web Playback SDK and needs a Premium user.",
+      "level": "official",
+      "sourceId": "s24",
+      "quote": "Control playback of a Spotify track. This scope is currently available to the Web Playback SDK. The user must have a Spotify Premium account.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c66",
+      "text": "Spotify warns that users distrust apps asking for too many or particularly sensitive scopes.",
+      "level": "official",
+      "sourceId": "s25",
+      "quote": "Users tend to be suspicious of apps that request too many scopes, and of apps that ask for scopes that are particularly sensitive.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c67",
+      "text": "Spotify advises against requesting scopes for features you might add later.",
+      "level": "official",
+      "sourceId": "s25",
+      "quote": "Don't ask for scopes on the basis that your app might include a feature later that requires them.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c68",
+      "text": "Since May 2026, GET /me returns account_id, which Spotify recommends for linking user accounts.",
+      "level": "official",
+      "sourceId": "s26",
+      "quote": "Use account_id rather than id when linking user accounts to your service, as it is stable and will not change over the lifetime of the account.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c69",
+      "text": "The user's email field was removed from responses in the February 2026 changes.",
+      "level": "official",
+      "sourceId": "s27",
+      "quote": "[REMOVED] email – The user's email address, as entered by the user when creating their account.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c70",
+      "text": "Our estimate: dashboard setup, a PKCE flow and adapting to the reduced endpoints take about 1–3 hands-on hours for a first working connection.",
+      "level": "inferred",
+      "sourceId": null,
+      "quote": null,
+      "check": "not_checked"
+    },
+    {
+      "id": "c71",
+      "text": "Our judgment: for an independent builder, extended quota is effectively closed. Individuals can't apply, and an app capped at 5 users can't grow to 250k MAU on its own.",
+      "level": "inferred",
+      "sourceId": null,
+      "quote": null,
+      "check": "not_checked"
+    },
+    {
+      "id": "c72",
+      "text": "Our estimate: partner application plus dashboard review takes roughly 1–6 months of calendar time. The partner step has no published timeline, and the dashboard review alone can take up to six weeks.",
+      "level": "inferred",
+      "sourceId": null,
+      "quote": null,
+      "check": "not_checked"
+    },
+    {
+      "id": "c73",
+      "text": "Our reading: an LLM agent that puts Spotify metadata or user data into a model's context may fall under the 'otherwise ingesting' ban. Spotify hasn't clarified this.",
+      "level": "inferred",
+      "sourceId": null,
+      "quote": null,
+      "check": "not_checked"
+    },
+    {
+      "id": "c74",
+      "text": "Our inference: client-credentials calls involve no user sign-in, so the 5-user allowlist doesn't apply. They still count toward the developer account's development-mode quota.",
+      "level": "inferred",
+      "sourceId": null,
+      "quote": null,
+      "check": "not_checked"
+    },
+    {
+      "id": "c76",
+      "text": "Spotify Soloist offers a local WebSocket API for playback control and queue access on a device you run.",
+      "level": "official",
+      "sourceId": "s28",
+      "quote": "For DIY integrations, Spotify Soloist includes a local WebSocket API with playback control (play, pause, seek, volume, shuffle, repeat), playback events, and queue access",
+      "check": "quote_found"
+    },
+    {
+      "id": "c77",
+      "text": "The 6-month refresh-token expiry does not apply to Client Credentials tokens.",
+      "level": "official",
+      "sourceId": "s7",
+      "quote": "This only applies to tokens issued on behalf of a user (Authorization Code and Authorization Code with PKCE flows).",
+      "check": "quote_found"
+    },
+    {
+      "id": "c78",
+      "text": "The end user, the Spotify account holder, grants access to their own data.",
+      "level": "official",
+      "sourceId": "s9",
+      "quote": "corresponds to the Spotify user. The End User grants access to the protected resources (e.g. playlists, personal information, etc.)",
+      "check": "quote_found"
+    },
+    {
+      "id": "c79",
+      "text": "Stricter redirect URI validation applied to all new apps from 9 April 2025.",
+      "level": "official",
+      "sourceId": "s10",
+      "quote": "Beginning on the 9th of April 2025 we will enforce the subsequent validations to all newly created apps.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c80",
+      "text": "The current Developer Policy took effect on 15 May 2025.",
+      "level": "official",
+      "sourceId": "s12",
+      "quote": "Spotify Developer Policy Effective as of 15 May, 2025",
+      "check": "quote_found"
+    },
+    {
+      "id": "c81",
+      "text": "Spotify reviews apps from time to time and can suspend, disable or revoke access.",
+      "level": "official",
+      "sourceId": "s25",
+      "quote": "We review the applications on our platform from time to time and may take action if you are found to violate our policies, including suspension, disabling your application or permanently revoking your access to the Spotify Platform.",
+      "check": "quote_found"
+    },
+    {
+      "id": "c82",
+      "text": "Spotify suggests plain links, such as to a playlist the user follows by hand, as an alternative to API calls.",
+      "level": "official",
+      "sourceId": "s25",
+      "quote": "Consider alternatives — like linking to a playlist in Spotify where the user can follow it manually, instead of building a programmatic follow button into your app.",
+      "check": "quote_found"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "url": "https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security",
+      "title": "Update on Developer Access and Platform Security (Spotify for Developers blog, 6 Feb 2026, updated 9 Mar 2026)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s2",
+      "url": "https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide",
+      "title": "February 2026 Web API Dev Mode Changes - Migration Guide",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s3",
+      "url": "https://developer.spotify.com/documentation/web-api/concepts/quota-modes",
+      "title": "Quota modes",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s4",
+      "url": "https://developer.spotify.com/blog/2025-04-15-updating-the-criteria-for-web-api-extended-access",
+      "title": "Updating the Criteria for Web API Extended Access (15 Apr 2025)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s5",
+      "url": "https://developer.spotify.com/documentation/web-api/references/changes/july-2026",
+      "title": "Web API Changelog - July 2026",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s6",
+      "url": "https://developer.spotify.com/blog/2026-07-23-web-api-quota-updates",
+      "title": "Web API quota updates for Development Mode (23 Jul 2026)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s7",
+      "url": "https://developer.spotify.com/blog/2026-06-18-refresh-token-expiration",
+      "title": "Introducing refresh token expiration (18 Jun 2026)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s8",
+      "url": "https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens",
+      "title": "Refreshing tokens",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s9",
+      "url": "https://developer.spotify.com/documentation/web-api/concepts/authorization",
+      "title": "Authorization",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s10",
+      "url": "https://developer.spotify.com/documentation/web-api/concepts/redirect_uri",
+      "title": "Redirect URIs",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s11",
+      "url": "https://developer.spotify.com/terms",
+      "title": "Spotify Developer Terms (Version 10, effective 15 May 2025)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s12",
+      "url": "https://developer.spotify.com/policy",
+      "title": "Spotify Developer Policy (effective 15 May 2025)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s13",
+      "url": "https://developer.spotify.com/documentation/web-api/tutorials/building-with-ai",
+      "title": "Building with AI",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s14",
+      "url": "https://developer.spotify.com/documentation/web-api/concepts/rate-limits",
+      "title": "Rate Limits",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s15",
+      "url": "https://developer.spotify.com/documentation/web-api/concepts/apps",
+      "title": "Apps",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s16",
+      "url": "https://developer.spotify.com/blog/2025-10-14-reminder-oauth-migration-27-nov-2025",
+      "title": "Reminder: OAuth Migration - 27 November 2025 (14 Oct 2025)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s17",
+      "url": "https://newsroom.spotify.com/2026-04-23/claude-integration/",
+      "title": "Spotify newsroom: Claude integration (23 Apr 2026)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s18",
+      "url": "https://www.spotify.com/us/premium/",
+      "title": "Spotify Premium plans (US)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s19",
+      "url": "https://community.spotify.com/t5/Spotify-for-Developers/February-2026-Spotify-for-Developers-update-thread/td-p/7330564",
+      "title": "February 2026 Spotify for Developers update: thread (Spotify Community)",
+      "publisher": "community",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s20",
+      "url": "https://community.spotify.com/t5/Spotify-for-Developers/Updating-the-Criteria-for-Web-API-Extended-Access/td-p/6920661",
+      "title": "Updating the Criteria for Web API Extended Access (Spotify Community thread)",
+      "publisher": "community",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s21",
+      "url": "https://community.spotify.com/t5/Spotify-for-Developers/Partner-Application-Form/td-p/7329000",
+      "title": "Partner Application Form (Spotify Community thread)",
+      "publisher": "community",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s22",
+      "url": "https://community.spotify.com/t5/Spotify-for-Developers/Important-App-review-and-quota-extension-waiting-times/td-p/5599466",
+      "title": "Important: App review and quota extension waiting times (Spotify Community, older pinned post)",
+      "publisher": "community",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s23",
+      "url": "https://community.spotify.com/t5/Spotify-for-Developers/Unable-to-create-app/td-p/7283365",
+      "title": "Unable to create app (Spotify Community thread)",
+      "publisher": "community",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s24",
+      "url": "https://developer.spotify.com/documentation/web-api/concepts/scopes",
+      "title": "Scopes",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s25",
+      "url": "https://developer.spotify.com/compliance-tips",
+      "title": "Compliance Tips",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s26",
+      "url": "https://developer.spotify.com/documentation/web-api/references/changes/may-2026",
+      "title": "Web API Changelog - May 2026",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s27",
+      "url": "https://developer.spotify.com/documentation/web-api/references/changes/february-2026",
+      "title": "Web API Changelog - February 2026",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "s28",
+      "url": "https://developer.spotify.com/blog/2026-08-13-introducing-spotify-soloist",
+      "title": "Introducing Spotify Soloist (13 Aug 2026, updated Oct 2026)",
+      "publisher": "provider",
+      "retrievedAt": "2026-12-04"
+    }
+  ],
+  "meta": {
+    "tier": "source_checked",
+    "generator": "curated",
+    "generatedAt": "2026-12-04",
+    "verifiedAt": "2026-12-04",
+    "model": null,
+    "durationMs": null,
+    "corrections": [
+      {
+        "was": "Development mode lets up to 25 users use your app.",
+        "now": "Since 11 February 2026 (new apps) and 9 March 2026 (existing apps), the cap is 5 authorized users per Client ID. Apps that already had more keep them.",
+        "how": "Source check: Spotify blog 2026-02-06, Quota modes doc, February 2026 migration guide."
+      },
+      {
+        "was": "Since February 2026 each developer may have only one Development Mode Client ID.",
+        "now": "Since July 2026 the limit is 25 Client IDs per developer account, all sharing one development-mode quota.",
+        "how": "Source check: July 2026 Web API changelog and the 2026-07-23 blog post."
+      },
+      {
+        "was": "Spotify refresh tokens don't expire, so store one and refresh forever.",
+        "now": "Refresh tokens expire 6 months after the user's original authorization, and refreshing doesn't extend them. Expired tokens return invalid_grant.",
+        "how": "Source check: 2026-06-18 blog post and the Refreshing tokens doc."
+      },
+      {
+        "was": "Once your app works, click Request Extension in the dashboard to go public.",
+        "now": "Since 15 May 2025 only organizations can apply, through a partner form from a company email, with about 250k MAU and other criteria. The dashboard request comes only after partner approval.",
+        "how": "Source check: Quota modes doc and the 2025-04-15 blog post."
+      },
+      {
+        "was": "http://localhost:PORT is fine as a redirect URI for local development.",
+        "now": "localhost is not allowed. Use http://127.0.0.1:PORT or http://[::1]:PORT, and HTTPS everywhere else.",
+        "how": "Source check: Redirect URIs doc and the 2025-10-14 OAuth migration reminder."
+      }
+    ]
+  }
+}
