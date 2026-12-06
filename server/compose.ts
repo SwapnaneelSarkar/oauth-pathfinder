@@ -203,7 +203,7 @@ export function composeGuide({ provider, docsUrl, book, probes, pagesRead, start
     name,
     domain: provider.domain,
     category: provider.description ?? "",
-    summary: `What it takes to let your users connect ${name} to your agent, built from ${pagesRead} pages of ${name}'s developer docs${probes.length ? ` and ${probes.length} requests to its sign-in endpoints` : ""}.`,
+    summary: `What it takes to let your users connect ${name} to your agent, built from ${pagesRead} ${pagesRead === 1 ? "page" : "pages"} of ${name}'s developer docs${probes.length ? ` and ${probes.length} ${probes.length === 1 ? "request" : "requests"} to its sign-in endpoints` : ""}.`,
     oauth: { supported: oauthSeen, flows, alternatives, docsUrl, consoleUrl: null, claimIds: [...ids(oauth).slice(0, 3), ...probeClaims] },
     paths: [path],
     defaultPathId: path.id,
